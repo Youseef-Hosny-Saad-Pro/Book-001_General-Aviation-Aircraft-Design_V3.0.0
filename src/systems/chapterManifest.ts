@@ -85,9 +85,30 @@ export const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-10',
     number: 10,
-    part: PARTS[4],
-    kicker: 'المختبر المفتوح',
-    title: 'مشروع التصميم المتكامل (Integrated Design Project)',
+    part: PARTS[2],
+    kicker: 'تشريح تعزيز الرفع (The Anatomy of Lift Enhancement)',
+    title: 'تشريح تعزيز الرفع (The Anatomy of Lift Enhancement)',
+  },
+  {
+    id: 'chapter-11',
+    number: 11,
+    part: PARTS[2],
+    kicker: 'تشريح الذيل (The Anatomy of the Tail)',
+    title: 'تشريح الذيل (The Anatomy of the Tail)',
+  },
+  {
+    id: 'chapter-12',
+    number: 12,
+    part: PARTS[2],
+    kicker: 'تشريح جسم الطائرة (The Anatomy of the Fuselage)',
+    title: 'تشريح جسم الطائرة (The Anatomy of the Fuselage)',
+  },
+  {
+    id: 'chapter-13',
+    number: 13,
+    part: PARTS[2],
+    kicker: 'تشريح عدة الهبوط (The Anatomy of the Landing Gear)',
+    title: 'تشريح عدة الهبوط (The Anatomy of the Landing Gear)',
   },
 ];
 
