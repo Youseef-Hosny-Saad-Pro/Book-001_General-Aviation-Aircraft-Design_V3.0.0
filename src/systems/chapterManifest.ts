@@ -110,6 +110,20 @@ export const CHAPTERS: ChapterMeta[] = [
     kicker: 'تشريح عدة الهبوط (The Anatomy of the Landing Gear)',
     title: 'تشريح عدة الهبوط (The Anatomy of the Landing Gear)',
   },
+  {
+    id: 'chapter-14',
+    number: 14,
+    part: PARTS[4],
+    kicker: 'نمذجة الدفع للتوربينات الغازية (Thrust Modeling for Gas Turbines)',
+    title: 'نمذجة الدفع للتوربينات الغازية (Thrust Modeling for Gas Turbines)',
+  },
+  {
+    id: 'chapter-15',
+    number: 15,
+    part: PARTS[4],
+    kicker: 'نمذجة الدفع للمراوح (Thrust Modeling for Propellers)',
+    title: 'نمذجة الدفع للمراوح (Thrust Modeling for Propellers)',
+  },
 ];
 
 export function chapterMeta(id: string): ChapterMeta {
