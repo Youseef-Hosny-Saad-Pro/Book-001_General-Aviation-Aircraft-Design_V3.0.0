@@ -1,0 +1,101 @@
+/**
+ * Book table of contents. Add a chapter folder + one entry here and it appears
+ * in navigation. Content itself is lazy-loaded by ChapterRegistry.
+ */
+export interface ChapterMeta {
+  id: string;
+  number: number;
+  part: string;
+  title: string;
+  kicker: string;
+}
+
+export const PARTS = [
+  'الجزء الأول · أساسيات هندسة الطيران (Aerospace Engineering Fundamentals)',
+  'الجزء الثاني · أسس الديناميكا الهوائية (Aerodynamics Foundations)',
+  'الجزء الثالث · تصميم الجناح (Wing Design)',
+  'الجزء الرابع · طريقة الشبيكة الدوامية (Vortex Lattice Method)',
+  'الجزء الخامس · تطبيقات التصميم (Design Applications)',
+] as const;
+
+export const CHAPTERS: ChapterMeta[] = [
+  {
+    id: 'chapter-01',
+    number: 1,
+    part: PARTS[0],
+    kicker: 'أساسيات هندسة الطيران (Aerospace Engineering Fundamentals)',
+    title: 'عملية تصميم الطائرات (The Aircraft Design Process)',
+  },
+  {
+    id: 'chapter-02',
+    number: 2,
+    part: PARTS[0],
+    kicker: 'تحليل التكاليف واقتصاديات التصميم (Aircraft Cost Analysis)',
+    title: 'تحليل تكاليف الطائرات (Aircraft Cost Analysis)',
+  },
+  {
+    id: 'chapter-03',
+    number: 3,
+    part: PARTS[0],
+    kicker: 'التحجيم الأولي وتحليل القيود (Initial Sizing & Constraint Analysis)',
+    title: 'التحجيم الأولي للطائرات (Initial Sizing)',
+  },
+  {
+    id: 'chapter-04',
+    number: 4,
+    part: PARTS[0],
+    kicker: 'تخطيط تكوين الطائرة (Aircraft Configuration Layout)',
+    title: 'تخطيط تكوين الطائرة (Aircraft Configuration Layout)',
+  },
+  {
+    id: 'chapter-05',
+    number: 5,
+    part: PARTS[2],
+    kicker: 'هندسة الجناح (Wing Geometry)',
+    title: 'المساحة والباع والاستطالة (Area, Span & Aspect Ratio)',
+  },
+  {
+    id: 'chapter-06',
+    number: 6,
+    part: PARTS[1],
+    kicker: 'كيف يُصنع الرفع (Lift)',
+    title: 'الرفع والانهيار (Lift & Stall)',
+  },
+  {
+    id: 'chapter-07',
+    number: 7,
+    part: PARTS[1],
+    kicker: 'ثمن الطيران',
+    title: 'الكبح وقطبية الكبح (Drag & Drag Polar)',
+  },
+  {
+    id: 'chapter-08',
+    number: 8,
+    part: PARTS[3],
+    kicker: 'الحلّال (Solver)',
+    title: 'طريقة الشبيكة الدوامية (Vortex Lattice Method)',
+  },
+  {
+    id: 'chapter-09',
+    number: 9,
+    part: PARTS[3],
+    kicker: 'توازن الطائرة (Equilibrium)',
+    title: 'مركز الثقل والاستقرار (Center of Gravity & Stability)',
+  },
+  {
+    id: 'chapter-10',
+    number: 10,
+    part: PARTS[4],
+    kicker: 'المختبر المفتوح',
+    title: 'مشروع التصميم المتكامل (Integrated Design Project)',
+  },
+];
+
+export function chapterMeta(id: string): ChapterMeta {
+  return CHAPTERS.find((c) => c.id === id) ?? CHAPTERS[0];
+}
+
+export function chapterIndex(id: string): number {
+  const i = CHAPTERS.findIndex((c) => c.id === id);
+  return i < 0 ? 0 : i;
+}

@@ -1,0 +1,32 @@
+/**
+ * Tiny typed pub/sub used for cross-cutting events (chapter change, camera
+ * reset, preference change) without coupling UI components to the store.
+ */
+type Handler<T> = (payload: T) => void;
+
+export class EventBus<Events extends Record<string, unknown>> {
+  private handlers = new Map<keyof Events, Set<Handler<never>>>();
+
+  on<K extends keyof Events>(event: K, handler: Handler<Events[K]>): () => void {
+    let set = this.handlers.get(event);
+    if (!set) {
+      set = new Set();
+      this.handlers.set(event, set);
+    }
+    set.add(handler as Handler<never>);
+    return () => set?.delete(handler as Handler<never>);
+  }
+
+  emit<K extends keyof Events>(event: K, payload: Events[K]): void {
+    this.handlers.get(event)?.forEach((h) => (h as Handler<Events[K]>)(payload));
+  }
+}
+
+export interface BookEvents extends Record<string, unknown> {
+  'chapter:changed': { id: string };
+  'camera:reset': { preset: string };
+  'lab:reset': { chapterId: string };
+  'scene:focus': { focus: string };
+}
+
+export const bookBus = new EventBus<BookEvents>();

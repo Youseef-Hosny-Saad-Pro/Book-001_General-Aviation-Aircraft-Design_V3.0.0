@@ -1,0 +1,18 @@
+/* Ambient depth behind the preserved open-bay hangar. */
+.stage-col:not(.is-expanded) {
+  position: sticky;
+  isolation: isolate;
+}
+.stage-col:not(.is-expanded)::before {
+  content: "";
+  position: absolute;
+  inset: 6% 4% -4%;
+  z-index: -1;
+  background: radial-gradient(60% 55% at 50% 45%, rgba(60, 120, 160, 0.18), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .stage-col::before { display: none; }
+}
