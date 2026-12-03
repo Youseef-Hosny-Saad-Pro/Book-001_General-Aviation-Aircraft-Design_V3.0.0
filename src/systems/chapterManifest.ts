@@ -71,9 +71,9 @@ export const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-08',
     number: 8,
-    part: PARTS[3],
-    kicker: 'الحلّال (Solver)',
-    title: 'طريقة الشبيكة الدوامية (Vortex Lattice Method)',
+    part: PARTS[1],
+    kicker: 'تشريح مقطع الجناح (The Anatomy of the Airfoil)',
+    title: 'تشريح مقطع الجناح (The Anatomy of the Airfoil)',
   },
   {
     id: 'chapter-09',
