@@ -124,6 +124,20 @@ export const CHAPTERS: ChapterMeta[] = [
     kicker: 'نمذجة الدفع للمراوح (Thrust Modeling for Propellers)',
     title: 'نمذجة الدفع للمراوح (Thrust Modeling for Propellers)',
   },
+  {
+    id: 'chapter-16',
+    number: 16,
+    part: PARTS[4],
+    kicker: 'تحليل مقاومة الطائرة (Aircraft Drag Analysis)',
+    title: 'تحليل مقاومة الطائرة (Aircraft Drag Analysis)',
+  },
+  {
+    id: 'chapter-17',
+    number: 17,
+    part: PARTS[4],
+    kicker: 'مقدمة في أداء الطائرات (Performance—Introduction)',
+    title: 'مقدمة في أداء الطائرات (Performance—Introduction)',
+  },
 ];
 
 export function chapterMeta(id: string): ChapterMeta {

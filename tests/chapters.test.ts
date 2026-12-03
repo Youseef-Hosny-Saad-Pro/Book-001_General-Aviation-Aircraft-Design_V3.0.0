@@ -4,13 +4,13 @@ import { loadChapter } from '../src/systems/ChapterRegistry.ts';
 import { INPUT_BOUNDS, type NumericInputKey } from '../src/core/types.ts';
 
 describe('chapter manifest', () => {
-  it('defines fifteen chapters across five parts', () => {
-    expect(CHAPTERS).toHaveLength(15);
+  it('defines seventeen chapters across five parts', () => {
+    expect(CHAPTERS).toHaveLength(17);
     expect(PARTS).toHaveLength(5);
     const ids = CHAPTERS.map((c) => c.id);
-    expect(new Set(ids).size).toBe(15);
+    expect(new Set(ids).size).toBe(17);
     expect(ids).toEqual(
-      Array.from({ length: 15 }, (_, i) => `chapter-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 17 }, (_, i) => `chapter-${String(i + 1).padStart(2, '0')}`),
     );
   });
 
@@ -60,7 +60,7 @@ describe('chapter modules', () => {
       import: 'default',
       eager: true,
     }) as Record<string, string>;
-    expect(Object.keys(sources)).toHaveLength(15);
+    expect(Object.keys(sources)).toHaveLength(17);
     for (const [path, source] of Object.entries(sources)) {
       expect(source, path).not.toMatch(/from ['"].*scene\//);
       expect(source, path).not.toMatch(/from ['"].*core\/(vlm|analyze|empirical)/);
