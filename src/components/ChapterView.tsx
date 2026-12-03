@@ -137,7 +137,7 @@ export function ChapterBlock({ block, ctx }: { block: Block; ctx: LiveContext })
         <figure className="data-table">
           <table>
             <thead>
-              <tr>{block.headers.map((h) => <th key={h}>{h}</th>)}</tr>
+              <tr>{block.headers.map((h, i) => <th key={`${h}-${i}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {block.rows.map((r, i) => (

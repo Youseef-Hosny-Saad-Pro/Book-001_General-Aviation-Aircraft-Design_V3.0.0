@@ -50,16 +50,16 @@ export const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-05',
     number: 5,
-    part: PARTS[2],
-    kicker: 'هندسة الجناح (Wing Geometry)',
-    title: 'المساحة والباع والاستطالة (Area, Span & Aspect Ratio)',
+    part: PARTS[0],
+    kicker: 'التخطيط الهيكلي للطائرة (Aircraft Structural Layout)',
+    title: 'التخطيط الهيكلي للطائرة (Aircraft Structural Layout)',
   },
   {
     id: 'chapter-06',
     number: 6,
-    part: PARTS[1],
-    kicker: 'كيف يُصنع الرفع (Lift)',
-    title: 'الرفع والانهيار (Lift & Stall)',
+    part: PARTS[0],
+    kicker: 'تحليل أوزان الطائرة (Aircraft Weight Analysis)',
+    title: 'تحليل أوزان الطائرة (Aircraft Weight Analysis)',
   },
   {
     id: 'chapter-07',
