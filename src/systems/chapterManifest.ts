@@ -78,9 +78,9 @@ export const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-09',
     number: 9,
-    part: PARTS[3],
-    kicker: 'توازن الطائرة (Equilibrium)',
-    title: 'مركز الثقل والاستقرار (Center of Gravity & Stability)',
+    part: PARTS[2],
+    kicker: 'تشريح الجناح (The Anatomy of the Wing)',
+    title: 'تشريح الجناح (The Anatomy of the Wing)',
   },
   {
     id: 'chapter-10',
