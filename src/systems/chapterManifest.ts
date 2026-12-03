@@ -64,9 +64,9 @@ export const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-07',
     number: 7,
-    part: PARTS[1],
-    kicker: 'ثمن الطيران',
-    title: 'الكبح وقطبية الكبح (Drag & Drag Polar)',
+    part: PARTS[0],
+    kicker: 'اختيار وحدة القدرة والمحرك (Selecting the Powerplant)',
+    title: 'اختيار وحدة القدرة والمحرك (Selecting the Powerplant)',
   },
   {
     id: 'chapter-08',
