@@ -7,6 +7,7 @@ import {
 } from '../core/AerodynamicsEngine.ts';
 import { useSimulation } from '../core/SimulationState.ts';
 import { fmt, fmtInt, type ChartKind, type LiveContext } from '../systems/chapterTypes.ts';
+import { chartRegistry } from './charts/index.ts';
 
 const W = 560;
 const H = 260;
@@ -104,6 +105,22 @@ export function AutoChart({
   caption?: string;
   ctx: LiveContext;
 }) {
+  const CustomChart = chartRegistry[kind];
+  if (CustomChart) {
+    return (
+      <figure className="chart-card">
+        <figcaption>
+          <span className="chart-kicker">مخطط تفاعلي</span>
+          <h3>{title}</h3>
+        </figcaption>
+        <div dir="rtl">
+          <CustomChart />
+        </div>
+        {caption && <p className="chart-caption">{caption}</p>}
+      </figure>
+    );
+  }
+
   const config = useSimulation((s) => s.config);
   const flight = useSimulation((s) => s.flight);
   const vlm = useSimulation((s) => s.vlm);

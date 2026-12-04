@@ -90,7 +90,17 @@ export type ChartKind =
   | 'power'
   | 'stability'
   | 'wingPlanform'
-  | 'panelMesh';
+  | 'panelMesh'
+  | 'ch01-design-flow'
+  | 'ch01-torenbeek'
+  | 'ch01-ga-process'
+  | 'ch01-timeline'
+  | 'ch01-algorithm'
+  | 'ch01-gantt'
+  | 'ch01-pert'
+  | 'ch01-fishbone'
+  | 'ch01-hoq'
+  | 'ch01-three-view';
 
 export type Block =
   | { type: 'prose'; html: string }

@@ -138,6 +138,13 @@ export const CHAPTERS: ChapterMeta[] = [
     kicker: 'مقدمة في أداء الطائرات (Performance—Introduction)',
     title: 'مقدمة في أداء الطائرات (Performance—Introduction)',
   },
+  {
+    id: 'chapter-18',
+    number: 18,
+    part: PARTS[4],
+    kicker: 'أداء الإقلاع (Performance—Take-Off)',
+    title: 'أداء الإقلاع (Performance—Take-Off)',
+  },
 ];
 
 export function chapterMeta(id: string): ChapterMeta {
