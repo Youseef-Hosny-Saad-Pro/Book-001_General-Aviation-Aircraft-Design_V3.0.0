@@ -1,5 +1,6 @@
 import type { ChapterDefinition, LiveContext } from '../../src/systems/chapterTypes.ts';
 import { fmt, fmtInt } from '../../src/systems/chapterTypes.ts';
+import { CAST } from '../../src/content/cast.ts';
 
 interface LiveCostSnapshot {
   wEmptyLbf: number;
@@ -43,7 +44,6 @@ interface LiveCostSnapshot {
   cVar: number;
   minSellPrice: number;
   nBreakEven: number;
-  // Business aircraft comparison (Part 25)
   bizHEngr: number;
   bizHTool: number;
   bizHMfg: number;
@@ -51,7 +51,6 @@ interface LiveCostSnapshot {
   bizCFt: number;
   bizCQc: number;
   bizCMat: number;
-  // GA Operational Cost (Section 2.3.1)
   qFlgt: number;
   fMf: number;
   cAp: number;
@@ -86,16 +85,15 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
   const vhKtas = Math.max(ctx.flight.airspeed_ms * MS_TO_KTAS, 40);
 
   const nUnits = 1000;
-  const qmPerMonth = Math.round(nUnits / 60); // ~17 units/month over 5 years
+  const qmPerMonth = Math.round(nUnits / 60);
   const nPrototypes = 4;
-  const cpi2012 = 1.1; // April 2019 reference used in Examples 2-2 & 2-3
+  const cpi2012 = 1.1;
   const cpi2019 = 1.0;
 
   const fComp =
     ctx.config.material === 'cfrp' ? 1.0 : ctx.config.material === 'fiberglass' ? 0.5 : 0.0;
   const fTaper2 = ctx.config.taper_ratio >= 0.98 ? 0.95 : 1.0;
 
-  // 14 CFR Part 23, simple flap, unpressurized baseline
   const fCert1 = 1.0;
   const fCert3 = 1.0;
   const fCert5 = 1.0;
@@ -118,7 +116,6 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
   const fComp5 = 1 + 0.5 * fComp;
   const fComp9 = 1 + 0.5 * fComp;
 
-  // CER 1..3: Workhours (Eqs 2-8 to 2-10)
   const hEngr =
     0.0396 *
     Math.pow(wAirframeLbf, 0.791) *
@@ -152,12 +149,10 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
   const nEngrAvg = hEngr / (5 * 48 * 40);
   const tAcHours = hMfg / nUnits;
 
-  // June 2012 labor rates ($/h)
   const rEngr = 92;
   const rTool = 61;
   const rMfg = 53;
 
-  // CER 4..10 (Eqs 2-11 to 2-18)
   const cEngr = hEngr * rEngr * cpi2012;
   const cDev =
     0.06458 *
@@ -189,13 +184,9 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
     fCF10 *
     fPress10;
 
-  // CER 11: Fixed Cost (Eq 2-19)
   const cFix = cEngr + cDev + cFt + cTool;
-
-  // QDF (Eq 2-7) with F_EXP = 0.95
   const qdf95 = Math.pow(0.95, 1.4427 * Math.log(nUnits));
 
-  // VSC 1..4
   const vscGear = ctx.config.retractable_gear ? 0 : -17500;
   const cAvionics = 22000;
   const pBhpMax = ctx.config.max_power_sl_w * W_TO_HP;
@@ -211,7 +202,7 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
           8.654 * Math.pow(pFit, 2) -
           1394 * pFit -
           203900)
-      : 377.4 * pBhpMax * cpi2012; // Turboprop regime above 340 HP (Eq 2-22)
+      : 377.4 * pBhpMax * cpi2012;
 
   const dpIn = 68 + 0.044 * Math.min(pBhpMax, 340);
   const cProp = (17489 - 371 * dpIn + 2.762 * dpIn * dpIn) * cpi2019;
@@ -219,7 +210,6 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
   const vscRaw = vscGear + cAvionics + cEngine + cProp;
   const vscQdf = vscRaw * qdf95;
 
-  // CER 12: Variable Cost & Minimum Selling Price (Eq 2-20)
   const cVarExclIns = (cMfg + cQc + cMat) / nUnits + vscQdf;
   const cTotalExclIns = cFix / nUnits + cVarExclIns;
   const pTarget = Math.round(cTotalExclIns * 1.45);
@@ -228,7 +218,6 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
   const minSellPrice = cTotalExclIns + cInsLiab;
   const nBreakEven = pTarget > cVar ? cFix / (pTarget - cVar) : Infinity;
 
-  // Business Aircraft Eastlake Model (Part 25 comparison, Eqs 2-31 to 2-37)
   const bizHEngr =
     4.86 *
     Math.pow(wAirframeLbf, 0.777) *
@@ -269,7 +258,6 @@ function computeLiveCost(ctx: LiveContext): LiveCostSnapshot {
     cpi2012 *
     1.15;
 
-  // GA Operational Cost (Section 2.3.1, Eqs 2-38 to 2-48)
   const qFlgt = 300;
   const fMf = 0.3 + (ctx.config.retractable_gear ? 0.02 : 0) + 0.04 + 0.01;
   const cAp = fMf * 60 * qFlgt;
@@ -373,17 +361,17 @@ export const chapter: ChapterDefinition = {
   number: 2,
   part: 'الجزء الأول · أساسيات هندسة الطيران (Aerospace Engineering Fundamentals)',
   partLabel: 'الجزء الأول · أساسيات هندسة الطيران (Aerospace Engineering Fundamentals)',
-  kicker: 'الفصل الثاني · تحليل التكاليف واقتصاديات التصميم (Aircraft Cost Analysis)',
+  kicker: 'الفصل الثاني · تحليل تكاليف الطائرات (Aircraft Cost Analysis)',
   title: 'تحليل تكاليف الطائرات (Aircraft Cost Analysis)',
   subtitle:
-    'ترجمة هندسية كاملة لنماذج تقدير تكاليف التطوير والتصنيع والتشغيل: من نموذج دابكا الرابع (DAPCA-IV) وتعديل إيستليك (Eastlake Model) وعلاقات تقدير التكلفة (CERs)، إلى تحليل نقطة التعادل (Break-Even) وتكلفة التشغيل المباشرة (DOC) وتكلفة دورة الحياة (LCC)، مرتبطة حياً بطائرة المختبر.',
-  readingMinutes: 30,
+    'ترجمة هندسية شاملة لنماذج تقدير تكاليف التطوير والتصنيع والتشغيل وفق المرجع (الصفحات 33–56): من نموذج دابكا الرابع (DAPCA-IV) وتعديل إيستليك (Eastlake Model) وعلاقات تقدير التكلفة (CERs)، إلى تحليل نقطة التعادل (Break-Even) وتكلفة التشغيل المباشرة (DOC) وتكلفة دورة الحياة (LCC)، مرتبطة حياً بطائرة المختبر وبمخططات تفاعلية مطابقة لأشكال الكتاب (2-1 إلى 2-7).',
+  readingMinutes: 34,
   objectives: [
-    'استيعاب حالة صناعة الطيران العام (General Aviation Industry) تاريخياً وفق بيانات GAMA وأثر قوانين المسؤولية الصارمة (Strict Liability) وقانون إنعاش الطيران العام (GARA).',
-    'تحليل أساسيات تكاليف التطوير: التكاليف الثابتة (Fixed Cost) والمتغيرة (Variable Cost)، وتكلفة الوحدة (Cost-per-Unit)، ونقطة التعادل (Break-Even Point).',
+    'استيعاب حالة صناعة الطيران العام (General Aviation Industry) تاريخياً وفق بيانات GAMA (1946–2018) وأثر قوانين المسؤولية الصارمة (Strict Liability) وقانون إنعاش الطيران العام (GARA).',
+    'تحليل أساسيات تكاليف التطوير: التكاليف الثابتة (Fixed Cost) والمتغيرة (Variable Cost)، وتكلفة الوحدة (Cost-per-Unit)، ونقطة التعادل (Break-Even Point) والتسعير المتدرج.',
     'تطبيق مفاهيم اقتصاديات النقل الجوي (Air Transport Economics): التدفق النقدي (Cash Flow)، والإهلاك الخطي (Straight-Line Depreciation)، والعائد على الاستثمار (ROI)، وتكلفة المقعد-ميل (CASM)، وتكلفة دورة الحياة (LCC).',
     'استخدام علاقات تقدير التكلفة الإحصائية (Cost Estimating Relationships, CERs) في نموذج إيستليك (Eastlake Model) لطائرات الطيران العام (GA) ورجال الأعمال (Business Aircraft) مع تحديث مؤشر أسعار المستهلك (CPI) ومعامل الخصم الكمي (QDF).',
-    'حساب تكلفة المكونات الموردة (Vendor Supplied Components, VSC) للمحركات والمراوح وإلكترونيات الطيران، وتقييم أثر المواد المركبة (Composites) على السعر النهائي.',
+    'حساب تكلفة المكونات الموردة (Vendor Supplied Components, VSC) للمحركات المكبسية والتوربينية والمراوح وإلكترونيات الطيران، وتقييم دقة النموذج عبر 30 طائرة حقيقية وأثر المواد المركبة (Composites).',
     'حساب تكلفة التشغيل المباشرة (Direct Operational Cost, DOC) السنوية والساعية لكل من الطائرات الخاصة وطائرات رجال الأعمال.',
   ],
   preset: {
@@ -392,7 +380,7 @@ export const chapter: ChapterDefinition = {
     airspeed_ms: 63.0,
   },
   scene: {
-    overlays: { forceVectors: true, axes: false, liftRibbon: true, cgNp: true, vlmPanels: false },
+    overlays: { forceVectors: false, axes: true, liftRibbon: false, cgNp: true, vlmPanels: false },
     focus: 'none',
     cameraPreset: 'perspective',
   },
@@ -403,51 +391,63 @@ export const chapter: ChapterDefinition = {
     {
       type: 'heading',
       text: '2.1 مقدمة (Introduction)',
-      sub: 'لماذا لا يكفي أن تطير الطائرة ببراعة أيروديناميكية؟ الأسئلة الاقتصادية الخمسة، ونموذج DAPCA-IV، وتعديل البروفيسور تشارلز إيستليك (Eastlake Model).',
+      sub: 'الأسئلة الاقتصادية الخمسة في تصميم الطائرات، ونموذج دابكا الرابع (DAPCA-IV)، وتعديل البروفيسور تشارلز إيستليك (Eastlake Model).',
     },
     {
       type: 'prose',
       html: `<p>يمثل تقدير التكلفة المرتبطة بتطوير طائرة جديدة جزءاً لا يتجزأ من <b>عملية التصميم (Design Process)</b>. قد نبتكر أكثر طائرة إثارة للاهتمام في العالم، لكن السؤال الحاسم يظل: هل تستحق تكلفة وجهد التصنيع؟ وإذا اقتنعنا بذلك، فكم طائرة نخطط لتصنيعها؟ وكم ستكلف كل طائرة عند الشراء (Acquisition) وعند التشغيل (Operation)؟ وكم وحدة يجب تسليمها قبل الوصول إلى <b>نقطة التعادل المالي (Financial Break-Even)</b>؟ وكم عدد المهندسين والفنيين المطلوبين لإنجاز المشروع؟ يقدم هذا الفصل الأدوات الهندسية والاقتصادية التي تجيب عن هذه الأسئلة جميعاً.</p>
-<p>رغم تداخل حسابات <b>تكلفة الاقتناء (Acquisition Cost)</b>، فإنها تمنح المصمم رؤية شاملة للعوامل التي تحكم سعر بيع الطائرة الجديدة. ننمذج هذه التكلفة في هذا الكتاب باستخدام معادلات خاصة تُسمى <b>علاقات تقدير التكلفة (Cost Estimating Relationships, CERs)</b>، والتي طورتها أصلاً <b>مؤسسة راند (RAND Corporation)</b> لتقدير تكاليف تطوير الطائرات العسكرية الجديدة ضمن منهجية شهيرة تُعرف باسم <b>DAPCA-IV</b> (تكاليف تطوير واقتناء الطائرات — Development and Procurement Costs of Aircraft، وقد سبقتها النسخة المهجورة DAPCA-III عام 1976)، والموصوفة في ورقة هيس ورومانوف (Hess and Romanoff). تستند علاقات CER إلى معادلات إحصائية مستخلصة من معظم الطائرات العسكرية الأمريكية التي كانت في الإنتاج والخدمة وقت إنشائها، وتسمح بتقدير تكاليف <b>البحث والتطوير والاختبار والتقييم (RDT&E)</b> وحتى حجم القوى العاملة باستخدام معلومات أساسية جداً مثل <b>الوزن الفارغ (Empty Weight)</b> و<b>أقصى سرعة طيران مستوية (Maximum Level Airspeed)</b> و<b>حجم الإنتاج المتوقع (Production Volume)</b>.</p>
-<p>لكن نظراً لأن نموذج <b>DAPCA-IV</b> منحاز بطبيعته نحو الطائرات العسكرية الأمريكية، فإنه يبالغ بشدة في تقدير ساعات التصنيع لطائرات الطيران العام (General Aviation, GA). لذا قام البروفيسور الفخري <b>تشارلز إيستليك (Charles Eastlake)</b> من جامعة إمبري-ريدل للطيران (Embry-Riddle Aeronautical University) بتعديل الصياغة الأصلية لتعكس بدقة أكبر تكاليف تطوير وتشغيل طائرات الطيران العام. ويُشار إلى هذا التعديل في هذا الكتاب باسم <b>نموذج إيستليك (Eastlake Model)</b>، ويُقدَّم في نسختين: الأولى لطائرات المراوح (Propeller Aircraft)، والثانية لطائرات رجال الأعمال (Executive / Business Aircraft).</p>
-<div class="callout callout-info"><div class="callout-title">تشبيه البقالة: كيف تتنبأ علاقات تقدير التكلفة (CERs) بكل هذا انطلاقاً من أرقام قليلة؟</div><div class="callout-body"><p>كثيراً ما يتساءل الطلاب الأذكياء عن دقة علاقات CER: كيف يمكن التنبؤ بكل تلك الملايين من بيانات بسيطة كالوزن والسرعة؟ تخيل أنك تخطط لافتتاح متجر بقالة في حيك، ويطلب البنك تقديراً للتكلفة الإجمالية (رواتب، نفقات تشغيلية Overhead، مخزون، مرافق). يمكنك إما مسح كل متجر يدوياً بجهد هائل، أو إقناع ملاك المتاجر بمشاركة تكلفة تأسيسهم ومصروفاتهم الشهرية مع <b>مساحة المتجر (Floor Area)</b>. عندها ستكتشف علاقات إحصائية تربط التكلفة بمساحة الأرضية؛ وبمجرد معرفة مساحة متجرك الجديد، تتنبأ بتكاليفه. هكذا بالضبط تعمل علاقات <b>CERs</b> في الطيران!</p></div></div>`,
+<p>رغم تداخل حسابات <b>تكلفة الاقتناء (Acquisition Cost)</b>، فإنها تمنح المصمم رؤية شاملة للعوامل التي تحكم سعر بيع الطائرة الجديدة. ننمذج هذه التكلفة في هذا الكتاب باستخدام معادلات خاصة تُسمى <b>علاقات تقدير التكلفة (Cost Estimating Relationships, CERs)</b>، والتي طورتها أصلاً <b>مؤسسة راند (RAND Corporation)</b> لتقدير تكاليف تطوير الطائرات العسكرية الجديدة ضمن منهجية شهيرة تُعرف باسم <b>DAPCA-IV</b> (تكاليف تطوير واقتناء الطائرات — Development and Procurement Costs of Aircraft، وقد سبقتها النسخة المهجورة <code>DAPCA-III</code> عام 1976 في التقرير R-1854-PR)، والموصوفة في ورقة هيس ورومانوف (Hess and Romanoff [1]). تستند علاقات CER إلى معادلات إحصائية مستخلصة من معظم الطائرات العسكرية الأمريكية التي كانت في الإنتاج والخدمة وقت إنشائها، وتسمح بتقدير تكاليف <b>البحث والتطوير والاختبار والتقييم (RDT&amp;E)</b> وحتى حجم القوى العاملة باستخدام معلومات أساسية جداً مثل <b>الوزن الفارغ (Empty Weight)</b> و<b>أقصى سرعة طيران مستوية (Maximum Level Airspeed)</b> و<b>حجم الإنتاج المتوقع (Production Volume)</b>.</p>
+<p>لكن نظراً لأن نموذج <b>DAPCA-IV</b> منحاز بطبيعته نحو الطائرات العسكرية الأمريكية، فإنه يبالغ بشدة في تقدير ساعات التصنيع لطائرات الطيران العام (General Aviation, GA). لذا قام البروفيسور الفخري <b>تشارلز إيستليك (Charles Eastlake)</b> من جامعة إمبري-ريدل للطيران (Embry-Riddle Aeronautical University) بتعديل الصياغة الأصلية لتعكس بدقة أكبر تكاليف تطوير وتشغيل طائرات الطيران العام [3]. ويُشار إلى هذا التعديل في هذا الكتاب باسم <b>نموذج إيستليك (Eastlake Model)</b>، ويُقدَّم في نسختين: الأولى لطائرات المراوح (Propeller Aircraft)، والثانية لطائرات رجال الأعمال (Executive / Business Aircraft).</p>
+<div class="callout callout-info"><div class="callout-title">تشبيه متجر البقالة: كيف تتنبأ علاقات تقدير التكلفة (CERs) بكل هذا انطلاقاً من أرقام قليلة؟</div><div class="callout-body"><p>كثيراً ما يتساءل الطلاب الأذكياء عن دقة علاقات CER: كيف يمكن التنبؤ بكل تلك الملايين من بيانات بسيطة كالوزن والسرعة؟ تخيل أنك تخطط لافتتاح متجر بقالة في حيك، ويطلب البنك تقديراً للتكلفة الإجمالية (رواتب الموظفين، نفقات تشغيلية Overhead، مخزون، مرافق). يمكنك إما مسح كل متجر يدوياً بجهد باهظ، أو إقناع ملاك المتاجر بمشاركة تكلفة تأسيسهم ومصروفاتهم الشهرية مع <b>مساحة المتجر (Floor Area)</b>. عندها ستكتشف علاقات إحصائية تربط التكلفة بمساحة الأرضية؛ وبمجرد معرفة مساحة متجرك الجديد، تتنبأ بتكاليفه. هكذا بالضبط تعمل علاقات <b>CERs</b> في الطيران!</p></div></div>`,
     },
     {
       type: 'prose',
-      html: `<h3>2.1.1 محتويات هذا الفصل (The Contents of This Chapter)</h3>
+      html: `<h3>2.1.1 محتويات هذا الفصل (The Content of This Chapter)</h3>
 <ul>
   <li><b>القسم 2.1 (Section 2.1):</b> يستعرض حالة صناعة الطيران العام (State of General Aviation)، ويقدّم أساسيات تحليل التكاليف في تصميم الطائرات واقتصاديات النقل الجوي (Air Transport Economics).</li>
-  <li><b>القسم 2.2 (Section 2.2):</b> يعرض طرق تقدير تكلفة الاقتناء (Acquisition Cost) لطائرة طيران عام جديدة وفق تعديل <b>نموذج إيستليك (Eastlake Model)</b> المشتق من DAPCA-IV، بطريقتين: الأولى للطائرات ذات المراوح (Propeller Aircraft) والثانية لنفاثات رجال الأعمال (Business Jets).</li>
+  <li><b>القسم 2.2 (Section 2.2):</b> يعرض طرق تقدير تكلفة الاقتناء (Acquisition Cost) لطائرة طيران عام جديدة وفق تعديل <b>نموذج إيستليك (Eastlake Model)</b> المشتق من DAPCA-IV، بطريقتين: الأولى للطائرات ذات المراوح (Propeller-Powered Aircraft) والثانية لنفاثات رجال الأعمال (Business Jets).</li>
   <li><b>القسم 2.3 (Section 2.3):</b> يقدّم طرق تقدير <b>التكلفة التشغيلية المباشرة (Direct Operational Cost, DOC)</b> لكل ساعة طيران لإثبات جدوى الطائرة مقارنةً بمنافساتها، مع نموذج مبسط للإهلاك (Depreciation Model).</li>
 </ul>
 <h3>2.1.2 استعراض حالة صناعة الطيران العام (A Review of the State of the General Aviation Industry)</h3>
 <p>تحذير أولي مهم للمحللين المتحمسين: جميع طرق تقدير التكلفة لها حدود، ولا تعطي سوى <b>قيم تقريبية مبدئية (Ballpark Values)</b>. تُظهر بيانات <b>رابطة مصنعي الطيران العام (GAMA)</b> عبر العقود منذ عام 1946 دروساً قاسية حول صعوبة انتزاع حصة سوقية من المصنعين الراسخين الذين يمتلكون شبكات عالمية من قطع الغيار والصيانة:</p>
 <ul>
-  <li><b>الطفرة والانهيار بعد الحرب العالمية الثانية (1946–1951):</b> هبط الإنتاج الأمريكي من ذروة <b>35,000 طائرة عام 1946</b> إلى <b>2,302 طائرة عام 1951</b> لأن توقع تحول الطائرة الخاصة إلى سيارة ثانية لم يتحقق، فتراكم فائض احتاج أكثر من 5 سنوات لتصريفه، ثم عاد النمو ليبلغ <b>15,768 طائرة عام 1966</b>.</li>
-  <li><b>أزمة المسؤولية الصارمة (Strict Liability, 1963) وتراجع 1978–1994:</b> عام 1963 تبنت المحكمة العليا في كاليفورنيا قاعدة <b>المسؤولية الصارمة (Strict Liability)</b> التي تحمّل الشركة مسؤولية الضرر الناتج عن منتجها حتى دون دليل على الإهمال (Negligence). ارتفعت الدعاوى القضائية، فاضطر المصنعون لشراء <b>تأمين المسؤولية عن المنتج (Product Liability Insurance)</b> وإضافته لسعر الطائرة؛ مما رفع الأسعار وأسقط المبيعات من <b>17,811 طائرة عام 1978</b> إلى قاع تاريخي بلغ <b>928 طائرة فقط عام 1994</b>.</li>
-  <li><b>قانون إنعاش الطيران العام (GARA, 1994) والركود الاقتصادي:</b> وقّع الرئيس بيل كلينتون عام 1994 قانون <b>GARA</b> (إصلاح الضرر المدني — Tort Reform) لتحديد سقف زمني للمسؤولية، مما أنعش المبيعات تدريجياً حتى بلغت ذروتها العالمية الحديثة <b>4,277 طائرة عام 2007</b>، قبل أن تهبط بفعل أحداث 11 سبتمبر 2001 ثم ركود 2008 إلى نحو <b>2,443 طائرة عام 2018</b> (منها 954 طائرة مكبسية أحادية المحرك، 185 متعددة المحركات، 601 توربوبروب، و703 نفاثة أعمال).</li>
+  <li><b>الطفرة والانهيار بعد الحرب العالمية الثانية (1946–1951):</b> هبط الإنتاج الأمريكي من ذروة <b>35,000 طائرة عام 1946</b> إلى <b>2,302 طائرة عام 1951</b> لأن توقع تحول الطائرة الخاصة إلى «سيارة ثانية» لم يتحقق، فتراكم فائض احتاج أكثر من 5 سنوات لتصريفه، ثم عاد النمو ليبلغ <b>15,768 طائرة عام 1966</b>.</li>
+  <li><b>أزمة المسؤولية الصارمة (Strict Liability, 1963) وتراجع 1978–1994:</b> عام 1963 تبنت المحكمة العليا في كاليفورنيا قاعدة <b>المسؤولية الصارمة (Strict Liability)</b> [7] التي تحمّل الشركة مسؤولية الضرر الناتج عن منتجها حتى دون دليل على الإهمال (Negligence). ارتفعت الدعاوى القضائية، فاضطر المصنعون لشراء <b>تأمين المسؤولية عن المنتج (Product Liability Insurance)</b> وإضافته لسعر الطائرة؛ مما رفع الأسعار وأسقط المبيعات من <b>17,811 طائرة عام 1978</b> إلى قاع تاريخي بلغ <b>928 طائرة فقط عام 1994</b>.</li>
+  <li><b>قانون إنعاش الطيران العام (GARA, 1994) والركود الاقتصادي:</b> وقّع الرئيس بيل كلينتون عام 1994 قانون <b>GARA</b> (إصلاح الضرر المدني — Tort Reform) لتحديد سقف زمني للمسؤولية، مما أنعش المبيعات تدريجياً حتى بلغت ذروتها العالمية الحديثة <b>4,277 طائرة عام 2007</b>، قبل أن تهبط بفعل أحداث 11 سبتمبر 2001 ثم ركود 2008 إلى نحو <b>2,443 طائرة عام 2018</b> (منها 954 طائرة مكبسية أحادية المحرك، 185 متعددة المحركات، 601 توربوبروب، و703 نفاثة أعمال). والدرس الأهم: النماذج الإحصائية مثل DAPCA-IV تعطي تنبؤات معقولة، لكن <b>الاقتصاد الكلي هو الذي لا يمكن التنبؤ به</b>.</li>
 </ul>`,
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-gama-world',
+      title: 'الشكل 2-1: مبيعات وتسليمات طائرات الطيران العام عالمياً 1994–2018 حسب الفئة (Worldwide GA Deliveries — GAMA)',
+      caption: 'انقر على أي سنة أو قم بتصفية الفئات (أحادية، متعددة، توربوبروب، نفاثات أعمال) لمقارنة أثر 11 سبتمبر 2001 وركود 2008.',
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-gama-us',
+      title: 'الشكل 2-2: تاريخ إنتاج طائرات الطيران العام في الولايات المتحدة وعدد الشركات المبلّغة 1946–2018 (U.S. GA Shipments)',
+      caption: 'انقر على المحطات التاريخية (1946–1951، 1963، 1994، 2001، 2008) لمتابعة التحولات التشريعية والاقتصادية.',
     },
     {
       type: 'table',
       caption: 'ملخص المحطات التاريخية في تسليمات صناعة الطيران العام (GAMA Data 1946–2018 — Figures 2-1 & 2-2)',
       headers: ['الحقبة / السنة (Era / Year)', 'حجم التسليمات (Deliveries)', 'الفئة / الحدث المحوري (Key Driver)', 'الدرس الهندسي الاقتصادي (Economic Lesson)'],
       rows: [
-        ['1946 ← 1951', '35,000 ← 2,302', 'فائض ما بعد الحرب العالمية الثانية (Post-WWII Overproduction)', 'تشبّع السوق المفاجئ قد يضرب توقعات الإنتاج بعشر مرات'],
+        ['1946 ← 1951', '35,000 ← 2,302', 'فائض ما بعد الحرب العالمية الثانية (Post-WWII Overproduction)', 'تشبّع السوق المفاجئ قد يضرب توقعات الإنتاج بأكثر من عشر مرات'],
         ['1963 ← 1966', 'ذروة 15,768', 'حكم المسؤولية الصارمة في كاليفورنيا (Strict Liability Ruling)', 'بداية تراكم كلفة التأمين القضائي على سعر كل طائرة جديدة'],
-        ['1978 ← 1994', '17,811 ← 928', 'انفجار أقساط التأمين ثم توقيع قانون GARA 1994', 'إصلاح التشريعات خفف العبء، لكن الحصة السوقية بقيت حساسة للسعر'],
+        ['1978 ← 1994', '17,811 ← 928', 'انفجار أقساط التأمين ثم توقيع قانون GARA 1994 (Tort Reform)', 'إصلاح التشريعات خفف العبء، لكن الحصة السوقية بقيت حساسة للسعر'],
         ['2007 ← 2018', '4,277 ← 2,443', 'ركود 2008 العالمي وتنوع الفئات (954 أحادية، 703 نفاثة أعمال)', 'النماذج الإحصائية ثابتة لكن الاقتصاد الكلي متقلب لا يمكن التنبؤ به'],
       ],
     },
     {
       type: 'prose',
       html: `<h3>2.1.3 أساسيات تحليل تكاليف التطوير (The Basics of Development Cost Analysis)</h3>
-<p>في أبسط صوره، يقدّر تحليل تكاليف التطوير التمويل المطلوب لبناء الطائرة والإيرادات المتوقعة للإجابة عن استفسارات المستثمرين حول <b>العائد على الاستثمار (Return on Investment, ROI)</b>، وذلك من خلال دالتين خطيتين:</p>
+<p>في أبسط صوره، يقدّر تحليل تكاليف التطوير التمويل المطلوب لبناء الطائرة والإيرادات المتوقعة للإجابة عن استفسارات المستثمرين حول <b>العائد على الاستثمار (Return on Investment, ROI)</b>، وذلك من خلال أربع علاقات أساسية (دوال خطية منفصلة لأن <i>N</i> عدد صحيح فهي دالة سُلّمية Step Function):</p>
 <ul>
-  <li><b>التكلفة الكلية (Total Cost, Eq. 2-1):</b> مجموع <b>التكلفة الثابتة (Fixed Cost, C_fix)</b> التي لا تعتمد على عدد الوحدات المنتجة (مثل المرافق والهندسة والاعتماد)، و<b>التكلفة المتغيرة للوحدة (Unit Variable Cost, C_var)</b> مضروبة في عدد الوحدات المنتجة (Production Volume, N)، مثل المواد الخام والمحركات.</li>
+  <li><b>التكلفة الكلية (Total Cost, Eq. 2-1):</b> مجموع <b>التكلفة الثابتة (Fixed Cost, C_fix)</b> التي لا تعتمد على عدد الوحدات المنتجة (مثل المرافق والهندسة والاعتماد)، و<b>التكلفة المتغيرة للوحدة (Unit Variable Cost, C_var)</b> مضروبة في حجم الإنتاج (Production Volume, N)، مثل المواد الخام والمحركات.</li>
   <li><b>التكلفة للوحدة (Cost-per-Unit, Eq. 2-2):</b> قسمة التكلفة الكلية على عدد الوحدات <i>N</i>؛ ومع زيادة الإنتاج تتوزع <i>C_fix</i> على وحدات أكثر فتنخفض تكلفة الطائرة الواحدة بحدة ثم تستقر تقاربياً.</li>
-  <li><b>دالة الإيرادات (Revenue Function, Eq. 2-3):</b> حاصل ضرب <b>سعر بيع الوحدة (Price-per-Unit, P_unit)</b> في عدد الوحدات المباعة <i>N</i>.</li>
-  <li><b>تحليل نقطة التعادل (Break-Even Analysis, Eq. 2-4):</b> يحدد عدد الطائرات <i>N_BE</i> التي يجب بيعها لكي تتساوى الإيرادات الكلية مع التكاليف الكلية (Cost-Volume-Profit Analysis): <code>C_fix + C_var·N = P_unit·N</code>.</li>
+  <li><b>سعر الوحدة ودالة الإيرادات (Price-per-Unit &amp; Revenue Function, Eq. 2-3):</b> يُختار سعر البيع <code>P_unit</code> كحل وسط بين التشجيع على المبيعات وتحقيق الربحية، وتساوي الإيرادات <code>R(N) = P_unit × N</code>.</li>
+  <li><b>تحليل نقطة التعادل (Break-Even Analysis, Eq. 2-4):</b> يحدد عدد الطائرات <i>N_BE</i> اللازمة لتساوي الإيرادات الكلية مع التكاليف الكلية (Cost-Volume-Profit Analysis): بمساواة <code>C_fix + C_var·N = P_unit·N</code> وإعادة الترتيب نحصل على <code>N_BE = C_fix / (P_unit − C_var)</code>.</li>
 </ul>`,
     },
     {
@@ -487,15 +487,21 @@ export const chapter: ChapterDefinition = {
       html: `<h3>2.1.4 مفاهيم مهمة في اقتصاديات النقل الجوي (Important Concepts in Air Transport Economics)</h3>
 <p>إلى جانب تكلفة التطوير، يجب على مصمم الطائرات الإلمام بثمانية مفاهيم مالية وتشغيلية أساسية تحكم قرارات المشترين وشركات الطيران:</p>
 <ol>
-  <li><b>التدفق النقدي (Cash Flow):</b> صافي الأموال الداخلة إلى الشركة والخارجة منها خلال فترة زمنية. يوضح منحنى التدفق النقدي التراكمي لمشروع طائرة جديدة (الشكل 2-3 في المرجع) أن الرصيد يهبط بشدة تحت الصفر خلال مرحلة التطوير والاختبارات قبل بدء التسليمات، مما يجعل التمويل الرأسمالي ضرورة وجودية للبقاء.</li>
-  <li><b>الإهلاك (Depreciation, Eq. 2-5):</b> تراجع قيمة الأصل (Asset) مع الزمن من قيمته الأولية <i>C_ini</i> إلى قيمته المتبقية / الخردة (Salvage Value, <i>C_end</i>) بعد عدد من الفترات <i>N_periods</i>. يُمثل <b>الإهلاك الخطي (Straight-Line Depreciation)</b> أبسط طريقة لتقديره (كما توجد طرق أخرى مثل الرصيد المتناقص المزدوج Double-Declining Balance ووحدات الإنتاج Units-of-Production).</li>
-  <li><b>رأس مال العمل وحقوق الملكية (Business Capital and Equity):</b> يمثل رأس المال جميع الأصول القابلة للتحويل إلى نقد (حسابات بنكية، معدات، منشآت، علامة تجارية)، بينما تساوي <b>حقوق الملكية (Equity)</b> قيمة الأصول مطروحاً منها الالتزامات / الديون (Assets − Liabilities).</li>
-  <li><b>التكلفة التشغيلية المباشرة (Direct Operating Cost, DOC):</b> التكاليف الناشئة مباشرة من تشغيل الطائرة، وتشمل قسماً ثابتاً (سعر الشراء، التأمين، فوائد القرض، الإهلاك) وقسماً متغيراً (الصيانة، الوقود، الطاقم، الرسوم).</li>
-  <li><b>التكلفة التشغيلية غير المباشرة (Indirect Operating Cost, IOC):</b> كل التكاليف التشغيلية غير المرتبطة مباشرة برحلة الطائرة (المباني الإدارية، التدريب، التسويق، خدمة العملاء).</li>
-  <li><b>العائد على الاستثمار (Return on Investment, ROI):</b> نسبة صافي الربح إلى تكلفة الاستثمار <code>(Net Profit) / (Cost of Investment)</code>.</li>
-  <li><b>تكلفة المقعد-ميل المتاح (CASM) والإيراد لكل مقعد-ميل متاح (RASM):</b> في الطيران التجاري، يُقاس المقعد-ميل (Seat-Mile) بحاصل ضرب عدد المقاعد المتاحة في المسافة المقطوعة (مثلاً 100 مقعد × 300 ميل بحري = 30,000 مقعد-ميل)، وتُحسب CASM بقسمة إجمالي المصروفات التشغيلية على المقاعد-ميل المتاحة.</li>
-  <li><b>تكلفة دورة الحياة (Life-Cycle Cost, LCC, Eq. 2-6):</b> إجمالي التكلفة من تصميم الطائرة وشرائها وحتى خروجها من الخدمة (غالباً 10 سنوات لطائرات رجال الأعمال)، وهو المعيار الذي بدأ البنتاغون تطبيقه في الستينيات لأن طائرة رخيصة الشراء قد تكون باهظة الصيانة والوقود على المدى الطويل.</li>
+  <li><b>التدفق النقدي (Cash Flow):</b> صافي الأموال الداخلة إلى الشركة والخارجة منها خلال فترة زمنية (فلو كان الرصيد $1,000 وأصبح بعد 3 أشهر $700، يكون التدفق النقدي −$300 أي −$100/شهر). يوضح منحنى التدفق النقدي التراكمي (الشكل 2-3 عن Jacobson &amp; Tsubaki [8]) هبوط الرصيد بشدة تحت الصفر خلال التطوير قبل بدء مبيعات الحجوزات (Position Sales) ثم بدء التسليمات (Deliveries) حتى بلوغ التعادل، مما يؤكد حاجة الفريق الماسة للاستثمار الرأسمالي في المرحلة المبكرة.</li>
+  <li><b>الإهلاك (Depreciation, Eq. 2-5):</b> تراجع قيمة الأصل (Asset) مع الزمن من قيمته الأولية <i>C_ini</i> إلى قيمته المتبقية / الخردة (Salvage Value, <i>C_end</i>) بعد عدد من الفترات <i>N_periods</i>. يُمثل <b>الإهلاك الخطي (Straight-Line Depreciation)</b> أبسط طريقة لتقديره (إلى جانب الرصيد المتناقص المزدوج Double-Declining Balance ووحدات الإنتاج Units-of-Production).</li>
+  <li><b>رأس مال العمل وحقوق الملكية (Business Capital and Equity):</b> يمثل رأس المال جميع الأصول القابلة للتحويل إلى نقد (حسابات بنكية، ديون العملاء، مخزون، معدات، منشآت، علامة تجارية، قوى عاملة)، بينما تساوي <b>حقوق الملكية (Equity)</b> قيمة الأصول مطروحاً منها الالتزامات / الديون (مثلاً سيارة بـ $10,000 وعليها قرض $7,000 ← حقوق الملكية = $3,000).</li>
+  <li><b>التكلفة التشغيلية المباشرة (Direct Operating Cost, DOC):</b> التكاليف الناشئة مباشرة من تشغيل الطائرة، وتشمل قسماً ثابتاً (سعر الشراء، قطع الغيار، التأمين، فوائد القرض، الإهلاك) وقسماً متغيراً (الصيانة، الوقود، الطاقم، الرسوم).</li>
+  <li><b>التكلفة التشغيلية غير المباشرة (Indirect Operating Cost, IOC):</b> كل التكاليف التشغيلية غير المرتبطة مباشرة بالاستخدام المباشر للطائرة (شراء المنشآت، الإدارة، التدريب، التسويق، خدمة العملاء).</li>
+  <li><b>العائد على الاستثمار (Return on Investment, ROI):</b> نسبة صافي الربح إلى تكلفة الاستثمار <code>(Net Profit) / (Cost of Investment)</code> (مثلاً شراء بـ $100 وبيع بـ $150 ← ROI = 50%).</li>
+  <li><b>تكلفة المقعد-ميل المتاح (CASM) والإيراد لكل مقعد-ميل متاح (RASM):</b> في الطيران التجاري، يُقاس المقعد-ميل (Seat-Mile) بحاصل ضرب عدد المقاعد المتاحة في المسافة المقطوعة (مثلاً 100 مقعد × 300 ميل بحري = 30,000 مقعد-ميل متاح)، وتُحسب CASM وRASM بقسمة المصروفات أو الإيرادات على المقاعد-ميل المتاحة.</li>
+  <li><b>تكلفة دورة الحياة (Life-Cycle Cost, LCC, Eq. 2-6):</b> إجمالي التكلفة من تصميم الطائرة وشرائها وحتى خروجها من الخدمة (غالباً 10 سنوات لطائرات رجال الأعمال)، وهو المعيار الذي بدأ البنتاغون تطبيقه في الستينيات [9] لأن طائرة رخيصة الشراء قد تكون باهظة الصيانة والوقود على المدى الطويل.</li>
 </ol>`,
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-cashflow',
+      title: 'الشكل 2-3: منحنى التدفق النقدي التراكمي المثالي لمشروع تطوير الطائرة (Idealized Cash Flow History)',
+      caption: 'عدّل ذروة العجز التمويلي والتدفق السنوي بعد التسليم، وانقر على معالم الحجوزات والتسليمات والتعادل لفهم التمويل الرأسمالي.',
     },
     {
       type: 'equation',
@@ -536,13 +542,19 @@ export const chapter: ChapterDefinition = {
     {
       type: 'heading',
       text: '2.2 تقدير تكاليف تطوير المشروع (The Estimation of Project Development Costs)',
-      sub: 'نموذج إيستليك (Eastlake Model) لطائرات الطيران العام (GA): ساعات العمل (Workhours)، مؤشر أسعار المستهلك (CPI)، معامل الخصم الكمي (QDF)، وعلاقات CERs من 1 إلى 12.',
+      sub: 'نموذج إيستليك (Eastlake Model) لطائرات الطيران العام (GA): المخطط الانسيابي (Fig. 2-4)، مؤشر التضخم CPI، معامل الخصم الكمي (QDF)، وعلاقات CERs من 1 إلى 12.',
     },
     {
       type: 'prose',
-      html: `<p>يقدّم هذا القسم نسختين من <b>نموذج إيستليك (Eastlake Model)</b>: إحداهما لطائرات المراوح في الطيران العام (Section 2.2.1)، والأخرى لطائرات رجال الأعمال (Section 2.2.2). يعتمد كلا النموذجين على مدخلين رئيسيين فقط: <b>الوزن المتوقع للهيكل العاري (Bare Airframe Weight, W_airframe)</b> (دون المحركات والإطارات وأنظمة التحكم وغيرها، ويمكن تقريبه بـ <b>65% من الوزن الفارغ W_empty</b> إذا غاب التفصيل)، و<b>أقصى سرعة طيران مستوية (Maximum Level Airspeed, V_H)</b> بالعقدة الحقيقية (KTAS)، مع معاملات تصحيح خاصة للقلابات المعقدة (Complex Flaps)، والتضييق (Wing Taper)، والانضغاط (Pressurization)، والمواد المركبة (Composites).</p>
-<p>يتبع المخطط الانسيابي للنموذج (Figure 2-4) مساراً واضحاً: أولاً حساب <b>ساعات العمل (Workhours)</b> عبر CER 1 إلى CER 3 (تعني ساعة العمل أن مهمة تتطلب 20 ساعة عمل يمكن إنجازها بعاملين خلال 10 ساعات)، ثم تحويلها إلى دولارات في CER 4 إلى CER 10 وتقسيمها إلى <b>تكلفة ثابتة / اعتماد (CER 11: C_fix)</b> و<b>تكلفة متغيرة (CER 12: C_var)</b> مع إضافة <b>المكونات الموردة خارجياً (Vendor Supplied Components, VSC)</b> بعد تطبيق <b>معامل الخصم الكمي (Quantity Discount Factor, QDF)</b>، وأخيراً إضافة <b>تأمين مسؤولية المصنِّع (Manufacturer's Liability Insurance)</b> بنسبة <b>12%–17% من سعر البيع</b> (نسبة أقل لطائرات النقل منخفضة الحوادث، وأعلى لطائرات التدريب والأكروبات) للوصول إلى <b>الحد الأدنى لسعر البيع (Minimum Selling Price)</b> قبل إضافة هامش الربح (Markup).</p>
+      html: `<p>يقدّم هذا القسم نسختين من <b>نموذج إيستليك (Eastlake Model)</b>: إحداهما لطائرات المراوح في الطيران العام (Section 2.2.1)، والأخرى لطائرات رجال الأعمال (Section 2.2.2). يعتمد كلا النموذجين على مدخلين رئيسيين فقط: <b>الوزن المتوقع للهيكل العاري (Bare Airframe Weight, W_airframe)</b> (دون المحركات والإطارات وأنظمة التحكم والمقاعد والتجهيزات، ويمكن تقريبه بـ <b>65% من الوزن الفارغ W_empty</b> إذا غاب التفصيل)، و<b>أقصى سرعة طيران مستوية (Maximum Level Airspeed, V_H)</b> بالعقدة الحقيقية (KTAS)، مع معاملات تصحيح خاصة للقلابات المعقدة (Complex Flaps — مفصلات انزلاقية Translating Hinges، مع استثناء نظام Paralift في سيسنا)، والتضييق (Wing Taper)، والانضغاط (Pressurization)، والمواد المركبة (Composites).</p>
+<p>يتبع المخطط الانسيابي للنموذج (الشكل 2-4) مساراً واضحاً من اليسار إلى اليمين: أولاً حساب <b>ساعات العمل (Workhours)</b> عبر CER 1 إلى CER 3 (تعني ساعة العمل أن مهمة تتطلب 20 ساعة عمل يمكن إنجازها بعاملين خلال 10 ساعات)، ثم تحويلها إلى دولارات في CER 4 إلى CER 10 وتقسيمها إلى <b>تكلفة ثابتة / اعتماد (CER 11: C_fix)</b> و<b>تكلفة متغيرة (CER 12: C_var)</b> مع إضافة <b>المكونات الموردة خارجياً (Vendor Supplied Components, VSC)</b> بعد تطبيق <b>معامل الخصم الكمي (Quantity Discount Factor, QDF)</b>، وأخيراً إضافة <b>تأمين مسؤولية المصنِّع (Manufacturer's Liability Insurance)</b> بنسبة <b>12%–17% من سعر البيع</b> (نسبة أقل لطائرات النقل منخفضة الحوادث، وأعلى لطائرات التدريب والأكروبات) للوصول إلى <b>الحد الأدنى لسعر البيع (Minimum Selling Price)</b> قبل إضافة هامش الربح (Markup).</p>
 <div class="callout callout-warn"><div class="callout-title">تحديث التضخم عبر مؤشر أسعار المستهلك (Consumer Price Index, CPI)</div><div class="callout-body"><p>طُوِّر نموذج إيستليك الأصلي عام 1986، وقد حدّث المؤلف ثوابت المعادلات (عدا الأسس) في الطبعة الثانية إلى أساس عام <b>2012</b> بضربها في معامل التضخم <code>CPI_{1986→2012} = 2.0969</code>. وعند تطبيق المعادلات في أي سنة لاحقة (مثل 2019 أو 2022)، يُضرب الناتج في <code>CPI_{2012}</code> النسبي إلى يونيو 2012 (ففي أبريل 2019 بلغ <code>CPI_{2012} = 1.10</code> وفق حاسبة مكتب إحصاءات العمل الأمريكي <code>bls.gov</code>). أما معادلات المحرك المكبسي والمراوح المحدثة فمرجعها أبريل 2019 فتستخدم <code>CPI_{2019}</code>.</p></div></div>`,
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-eastlake-flow',
+      title: 'الشكل 2-4: المخطط الانسيابي التفاعلي لنموذج إيستليك لتقدير التكاليف (Eastlake Cost Model Flowchart)',
+      caption: 'انقر على أي عقدة (CER 1–12 أو VSC أو MSP) لمراجعة معادلتها، وقارن بين مثال الكتاب (2-3) وطائرة المختبر الحية مع تبديل المركبات وQDF.',
     },
     {
       type: 'equation',
@@ -575,6 +587,12 @@ export const chapter: ChapterDefinition = {
         },
       },
     },
+    {
+      type: 'chart',
+      chart: 'ch02-qdf',
+      title: 'الشكل 2-5: معامل الخصم الكمي (QDF) اعتماداً على فعالية الخبرة المفترضة (80%–95%)',
+      caption: 'بدّل نسبة فعالية الخبرة وحرك منزلق حجم الإنتاج N (10–2,000 وحدة) لرؤية مقدار الخصم المباشر على المكونات الموردة.',
+    },
 
     /* ---- Lab 1: Weight & Speed Sensitivity ---- */
     {
@@ -587,7 +605,7 @@ export const chapter: ChapterDefinition = {
         { key: 'area_m2', label: 'مساحة الجناح (Wing Area)', symbol: 'S', unit: 'm²', min: 10.0, max: 25.0, step: 0.5, decimals: 1 },
         { key: 'fuselage_length_m', label: 'طول الجسم (Fuselage Length)', symbol: 'L_f', unit: 'm', min: 6.0, max: 13.0, step: 0.2, decimals: 1 },
         { key: 'fuselage_diameter_m', label: 'قطر الجسم (Fuselage Diameter)', symbol: 'D_f', unit: 'm', min: 0.9, max: 2.2, step: 0.05, decimals: 2 },
-        { key: 'airspeed_ms', label: 'السرعة الجوية / التصميمة القصوى (Airspeed)', symbol: 'V_H', unit: 'm/s', min: 40.0, max: 125.0, step: 1.0, decimals: 1 },
+        { key: 'airspeed_ms', label: 'السرعة الجوية / التصميمية القصوى (Airspeed)', symbol: 'V_H', unit: 'm/s', min: 40.0, max: 125.0, step: 1.0, decimals: 1 },
       ],
       note: 'زيادة السرعة أو تضخيم أبعاد الجسم والجناح ترفع الوزن الفارغ والقدرة اللازمة فتضاعف تكلفة الاعتماد (Certification Cost). راقب الطائرة ثلاثية الأبعاد وهي تتغير هندسياً بالتوازي مع الأرقام الاقتصادية.',
     },
@@ -605,12 +623,6 @@ export const chapter: ChapterDefinition = {
         { label: 'وحدات نقطة التعادل (Break-Even Units)', symbol: 'N_{BE}', unit: 'units', digits: 0, accent: 'lift', value: (c) => computeLiveCost(c).nBreakEven },
       ],
     },
-    {
-      type: 'chart',
-      chart: 'forces',
-      title: 'تأثير تغيّر أبعاد الهيكل والسرعة على القوى الأيروديناميكية (Aerodynamic Forces Balance)',
-      caption: 'تضخيم الأبعاد أو السرعة يرفع الكبح والوزن في الحلّال، مما يفرض بدوره تكلفة تطوير وتصنيع أعلى في نموذج إيستليك.',
-    },
 
     /* ---- Equations: CER 1..3 ---- */
     {
@@ -626,8 +638,8 @@ H_{\text{MFG}} &= 9.6613\,W_{\text{airframe}}^{0.74}\,V_H^{0.543}\,N^{0.524}\,F_
         vars: [
           { sym: 'W_{\\text{airframe}}', name: 'وزن الهيكل العاري ≈ 0.65 W_empty (Bare Airframe Weight)', unit: 'lbf' },
           { sym: 'V_H', name: 'أقصى سرعة مستوية بالعقدة الحقيقية (Max Level Airspeed)', unit: 'KTAS' },
-          { sym: 'Q_m', name: 'معدل الإنتاج الشهري N/60 (Monthly Production Rate)', unit: 'units/mo' },
-          { sym: 'F_{\\text{CERT}}', name: 'معامل الشهادة: LSA (0.67/0.75) أو Part 23 (1.0)', unit: '—' },
+          { sym: 'Q_m', name: 'معدل الإنتاج الشهري N/60 (Monthly Production Rate ≈ 17)', unit: 'units/mo' },
+          { sym: 'F_{\\text{CERT}}', name: 'معامل الشهادة: LSA (0.67 هندسة / 0.75 تصنيع) أو Part 23 (1.0)', unit: '—' },
           { sym: 'F_{\\text{COMP}}', name: 'معامل المواد المركبة: 1+f_comp للهندسة/العدد و1+0.25f_comp للتصنيع', unit: '—' },
           { sym: 'F_{\\text{TAPER2}}', name: 'معامل التضييق للعدد: 0.95 لجناح ثابت الوتر و1.0 لجناح مستدق', unit: '—' },
         ],
@@ -676,14 +688,8 @@ H_{\text{MFG}} &= 9.6613\,W_{\text{airframe}}^{0.74}\,V_H^{0.543}\,N^{0.524}\,F_
         { label: 'تكلفة التصنيع الكلية (Manufacturing Labor)', symbol: 'C_{MFG}', unit: '$', digits: 0, accent: 'drag', value: (c) => computeLiveCost(c).cMfg },
       ],
     },
-    {
-      type: 'chart',
-      chart: 'wingPlanform',
-      title: 'المسقط العلوي للجناح وتكلفة القوالب (Wing Planform Geometry vs. Tooling Factor)',
-      caption: 'مقارنة شكل الجناح المستدق (F_TAPER2 = 1.0) مقابل ثابت الوتر (F_TAPER2 = 0.95) عند سحب نسبة التضييق λ إلى 1.0.',
-    },
 
-    /* ---- Equations: Fixed & Variable CERs 4..12 ---- */
+    /* ---- Equations: Fixed CERs 4..7 & 11 + Logistic Eq. 2-14 ---- */
     {
       type: 'equation',
       block: {
@@ -702,7 +708,7 @@ C_{\text{fix}} &= C_{\text{ENGR}} + C_{\text{DEV}} + C_{\text{FT}} + C_{\text{TO
           { sym: 'C_{\\text{DEV}}', name: 'تكلفة الدعم التطويري والإداري واللوجستي (Development Support)', unit: '$' },
           { sym: 'C_{\\text{FT}}', name: 'تكلفة عمليات اختبارات الطيران والاعتماد (Flight Test Operations)', unit: '$' },
         ],
-        note: 'احذر تقليل أجور الساعة ($92، $61، $53) لتبدو كرواتب صافية؛ فالمهندس الذي يتقاضى $48/ساعة ($100k/سنة) يكلّف الشركة $44/ساعة إضافية كنفقات عامة ومزايا (Overhead & Benefits). وفي Eq. (2-14) يمكن استبدال C_FT بنموذج لوجستي تفصيلي (رواتب الطيارين والمهندسين والطاقم الأرضي على مدار N_month شهراً).',
+        note: 'احذر تقليل أجور الساعة ($92، $61، $53) لتبدو كرواتب صافية؛ فالمهندس الذي يتقاضى $48/ساعة ($100k/سنة) يكلّف الشركة $44/ساعة إضافية كنفقات عامة ومزايا (Overhead & Benefits). وتبلغ كلفة اختبار طائرة GA متقدمة عادةً $2M–$3M مقابل نحو $250,000 لطائرة LSA.',
         live: (ctx) => {
           const s = computeLiveCost(ctx);
           return {
@@ -714,6 +720,40 @@ C_{\text{fix}} &= C_{\text{ENGR}} + C_{\text{DEV}} + C_{\text{FT}} + C_{\text{TO
               { label: 'تكلفة العدد والقوالب (CER 7: Tooling)', sym: 'C_{TOOL}', value: `$${fmtInt(s.cTool)}`, accent: 'warn' },
               { label: 'إجمالي التكلفة الثابتة / الاعتماد (CER 11: Fixed Cost)', sym: 'C_{fix}', value: `$${fmtInt(s.cFix)}`, accent: 'weight' },
               { label: 'حصة الوحدة من التكلفة الثابتة (@ N=1000)', sym: 'C_{fix}/N', value: `$${fmtInt(s.cFix / s.nUnits)}`, accent: 'lift' },
+            ],
+          };
+        },
+      },
+    },
+    {
+      type: 'equation',
+      block: {
+        id: 'eq-flight-test-logistics',
+        title: 'النموذج اللوجستي البديل لتكلفة اختبارات الطيران والاعتماد (Logistic Flight Test Cost — Eq. 2-14)',
+        tex: String.raw`C_{\text{FT}} = \left(12\,N_P\,C_P + 12\,C_{\text{flight}} + N_{\text{gc}}\,S_{\text{gc}} + N_{\text{pilot}}\,S_{\text{pilot}} + N_{\text{fte}}\,S_{\text{fte}} + C_{\text{misc}}\right)\frac{N_{\text{month}}}{12}`,
+        vars: [
+          { sym: 'C_P, C_{\\text{flight}}', name: 'التشغيل الشهري لكل نموذج أولي + تكاليف الحظيرة والقياس عن بعد شهرياً', unit: '$/mo' },
+          { sym: 'N_{\\text{gc}}, N_{\\text{pilot}}, N_{\\text{fte}}', name: 'أعداد الطاقم الأرضي، طياري الاختبار، ومهندسي اختبارات الطيران', unit: 'persons' },
+          { sym: 'S_{\\text{gc}}, S_{\\text{pilot}}, S_{\\text{fte}}', name: 'متوسط الراتب السنوي لكل فئة في برنامج الاختبار', unit: '$/yr' },
+          { sym: 'N_{\\text{month}}', name: 'مدة برنامج اختبارات الطيران بالأشهر (مثلاً 24 شهراً)', unit: 'months' },
+        ],
+        note: 'يُستخدم هذا التعبير اللوجستي (المعادلة 2-14) عندما تتوفر تفاصيل رواتب طاقم الاختبار وطائرة المرافقة (Chase Plane, C_misc) بدلاً من الصيغة الإحصائية العامة (2-13). التقييم الحي أدناه يحاكي برنامجاً نموذجياً لـ 24 شهراً مع عدد النماذج الأولية (4).',
+        live: (ctx) => {
+          const s = computeLiveCost(ctx);
+          const nP = s.nPrototypes;
+          const cP = 3500;
+          const cFlight = 15000;
+          const staffYr = 4 * 65000 + 2 * 135000 + 3 * 110000; // $860k/yr
+          const cMiscYr = 12 * 4000;
+          const nMonth = 24;
+          const cFtLog = (12 * nP * cP + 12 * cFlight + staffYr + cMiscYr) * (nMonth / 12);
+          return {
+            substitution: String.raw`C_{\text{FT,log}} = \left(12(${nP})(3500)+12(15000)+${fmtInt(staffYr)}+48000\right)\frac{24}{12} = \$${fmtInt(cFtLog)}`,
+            rows: [
+              { label: 'تشغيل النماذج + المنشآت سنوياً (Prototypes + Hangar/Telemetry)', sym: '12(N_PC_P+C_{flt})', value: `$${fmtInt(12 * nP * cP + 12 * cFlight)}/yr`, accent: 'accent' },
+              { label: 'رواتب الطاقم والطيارين والمهندسين (4 GC + 2 Pilots + 3 FTE)', sym: '\\sum N\\,S', value: `$${fmtInt(staffYr)}/yr`, accent: 'warn' },
+              { label: 'تكلفة 24 شهراً وفق النموذج اللوجستي (Eq. 2-14)', sym: 'C_{FT,log}', value: `$${fmtInt(cFtLog)}`, accent: 'thrust' },
+              { label: 'مقارنة بالتقدير الإحصائي من CER 6 (Eq. 2-13)', sym: 'C_{FT,CER6}', value: `$${fmtInt(s.cFt)}`, accent: 'weight' },
             ],
           };
         },
@@ -736,7 +776,7 @@ C_{\text{var}} &= \frac{C_{\text{MFG}} + C_{\text{QC}} + C_{\text{MAT}}}{N} + C_
           { sym: 'C_{\\text{VSC}}', name: 'تكلفة المكونات الموردة بعد QDF (Vendor Supplied Components)', unit: '$/unit' },
           { sym: 'C_{\\text{INS}}', name: 'تأمين مسؤولية المنتج (12%–17% من سعر البيع؛ هنا 15%)', unit: '$/unit' },
         ],
-        note: 'خصم العجلات الثابتة (VSC 1): تفترض معادلات DAPCA-IV وجود عجلات قابلة للسحب، لذا يُطرح $17,500 لكل طائرة إذا كانت العجلات ثابتة (أو بعد تطبيق QDF).',
+        note: 'خصم العجلات الثابتة (VSC 1): تفترض معادلات DAPCA-IV وجود عجلات قابلة للسحب، لذا يُطرح $17,500 لكل طائرة إذا كانت العجلات ثابتة (أو يُخفض عند تطبيق QDF؛ وكان هذا الخصم $7,500 في الطبعة الأولى وتم تحديثه بالـ CPI حتى أبريل 2019).',
         live: (ctx) => {
           const s = computeLiveCost(ctx);
           return {
@@ -754,10 +794,10 @@ C_{\text{var}} &= \frac{C_{\text{MFG}} + C_{\text{QC}} + C_{\text{MAT}}}{N} + C_
       },
     },
 
-    /* ---- Examples 2-1, 2-2, 2-3 & Tables 2-1, 2-2, 2-3, 2-4 ---- */
+    /* ---- Tables 2-1, 2-2, 2-3, 2-4 + Figs 2-6 & 2-7 ---- */
     {
       type: 'table',
-      caption: 'جدول 2-1 و2-4: مقارنة ساعات العمل وتكلفة الوحدة بين طائرة مركبة (Composite) وألومنيوم (Aluminum) — أمثلة 2-1 إلى 2-3 (W_airframe=1100 lbf, V_H=185 KTAS, N=1000, 310 BHP)',
+      caption: 'الجدولان 2-1 و2-4: مقارنة ساعات العمل وتكلفة الوحدة بين طائرة مركبة (Composite) وألومنيوم (Aluminum) — أمثلة 2-1 إلى 2-3 (W_airframe=1100 lbf, V_H=185 KTAS, N=1000, 310 BHP)',
       headers: ['البند الهندسي / المالي (Item)', 'الطائرة المركبة (Composite AC)', 'طائرة الألومنيوم (Aluminum AC)', 'النسبة (Ratio Comp/Al)'],
       rows: [
         ['ساعات الهندسة (Engineering Workhours, H_ENGR)', '205,670 h (21 مهندساً)', '102,835 h (11 مهندساً)', '2.00'],
@@ -772,19 +812,17 @@ C_{\text{var}} &= \frac{C_{\text{MFG}} + C_{\text{QC}} + C_{\text{MAT}}}{N} + C_
     },
     {
       type: 'table',
-      caption: 'جدول 2-2: النطاقات السعرية التقريبية لحزم إلكترونيات الطيران (Avionics Packages, 2019) وبيانات محركات ومراوح VSC 3 & 4',
+      caption: 'الجدول 2-2: النطاقات السعرية التقريبية لحزم إلكترونيات الطيران (Avionics Packages, 2019) وبيانات محركات ومراوح VSC 3 & 4',
       headers: ['فئة الطائرة (Aircraft Class)', 'حزمة إلكترونيات الطيران (Avionics, 2019)', 'نظام الدفع والمروحة (Propulsion & Propeller VSC)'],
       rows: [
-        ['فائقة الخفة (Ultralight)', '≈ $2,000', 'مروحة مركبة ثنائية $1,500–$2,000 / ثلاثية $1,800–$2,400'],
-        ['طائرة رياضية خفيفة (Light-Sport Aircraft, LSA)', '$4,000 – $8,000', 'محرك مكبسي خفيف + مروحة مركبة (Eqs. 2-25, 2-26)'],
+        ['فائقة الخفة (Ultralight)', '≈ $2,000', 'مروحة مركبة ثنائية $1,500–$2,000 (Eq. 2-25) / ثلاثية $1,800–$2,400 (Eq. 2-26)'],
+        ['طائرة رياضية خفيفة (Light-Sport Aircraft, LSA)', '$4,000 – $8,000', 'محرك مكبسي خفيف + مروحة مركبة ثابتة/قابلة للضبط'],
         ['مكبسية أحادية المحرك (Single-Engine Piston)', '$6,000 – $35,000', 'محرك مكبسي (Eq. 2-21) + مروحة ثابتة الخطوة (Eq. 2-27) أو ثابتة السرعة ($9.5k–$19k)'],
         ['توربوبروب أحادي ومكبسية ثنائية (Turboprop / Twin Piston)', '$35,000 – $60,000', 'توربوبروب (Eq. 2-22: 377.4·N_ENG·P_SHP·CPI) + مروحة 3/4 شفرات'],
         ['توربوبروب متعدد المحركات (Multiengine Turboprop)', '$40,000 – $100,000', 'مروحة ثابتة السرعة 4 شفرات: C_CSP = 1593·D_p − 104323 (Eq. 2-30)'],
         ['نفاثات رجال الأعمال (Business Jets: Small / High-End)', '$200k–$300k / $1.2M–$2.5M', 'نفاث توربيني (Eq. 2-23) أو مروحي توربيني (Eq. 2-24: 1035.9·N_ENG·T_o^0.8356·CPI)'],
       ],
     },
-
-    /* ---- Equation: VSC 3 & 4 Engines & Propellers + Lab 3 ---- */
     {
       type: 'equation',
       block: {
@@ -792,30 +830,47 @@ C_{\text{var}} &= \frac{C_{\text{MFG}} + C_{\text{QC}} + C_{\text{MAT}}}{N} + C_
         title: 'تسعير المحركات والمراوح ضمن المكونات الموردة (VSC 3 & VSC 4 — Eqs. 2-21 to 2-30)',
         tex: String.raw`\begin{aligned}
 C_{\text{PP,piston}} &= N_{\text{ENG}}\,CPI_{2019}\left(1007N_{\text{cyl}}^3 - 22620N_{\text{cyl}}^2 + 155800N_{\text{cyl}} - 0.01447P_{\text{BHP}}^3 + 8.654P_{\text{BHP}}^2 - 1394P_{\text{BHP}} - 203900\right) \\
-C_{\text{PP,turboprop}} &= 377.4\,N_{\text{ENG}}\,P_{\text{SHP}}\,CPI_{2012}, \qquad C_{\text{FXP,Al-2bl}} = \left(17489 - 371D_p + 2.762D_p^2\right)CPI_{2019}
+C_{\text{PP,turboprop}} &= 377.4\,N_{\text{ENG}}\,P_{\text{SHP}}\,CPI_{2012}, \quad C_{\text{PP,turbojet}} = 868.1\,N_{\text{ENG}}\,T_o^{0.8356}\,CPI_{2012}, \quad C_{\text{PP,turbofan}} = 1035.9\,N_{\text{ENG}}\,T_o^{0.8356}\,CPI_{2012} \\
+C_{\text{FXP,Al-2bl}} &= \left(17489 - 371D_p + 2.762D_p^2\right)CPI_{2019}, \qquad C_{\text{CSP,Al-4bl}} = \left(1593D_p - 104323\right)CPI_{2019}\;\;(90''<D_p<106'')
 \end{aligned}`,
         vars: [
           { sym: 'N_{\\text{ENG}}, N_{\\text{cyl}}', name: 'عدد المحركات وعدد الأسطوانات (4 أو 6 في المكبسي)', unit: '—' },
-          { sym: 'P_{\\text{BHP}}', name: 'القدرة الفرملية للمحرك (Rated Brake Horsepower)', unit: 'BHP' },
-          { sym: 'D_p', name: 'قطر المروحة بالبوصة (Propeller Diameter: 68–84 in)', unit: 'in' },
-          { sym: 'C_{\\text{FXP}}', name: 'سعر المروحة الألومنيوم ثابتة الخطوة ثنائية الشفرات (2-Bladed Fixed Pitch)', unit: '$' },
+          { sym: 'P_{\\text{BHP}}, P_{\\text{SHP}}', name: 'القدرة الفرملية للمكبسي وقدرة العمود للتوربوبروب', unit: 'hp' },
+          { sym: 'T_o', name: 'الدفع الاسمي للمحرك النفاث أو المروحي التوربيني (Rated Thrust)', unit: 'lbf' },
+          { sym: 'D_p', name: 'قطر المروحة بالبوصة (Propeller Diameter)', unit: 'in' },
+          { sym: 'C_{\\text{FXP}}, C_{\\text{CSP}}', name: 'سعر المروحة ثابتة الخطوة (Eq. 2-27) أو ثابتة السرعة 4 شفرات (Eq. 2-30)', unit: '$' },
         ],
-        note: 'تُحدَّث معادلات المحرك المكبسي والمراوح بمرجع أبريل 2019 (CPI_2019)، مع إضافة ~$50,000 للنسخ المزودة بشاحن توربيني (Turbocharged). أما المحركات النفاثة فتتبع القوة الدفعية T_o بالأس 0.8356 (معادلتا 2-23 و2-24).',
+        note: 'تُحدَّث معادلات المحرك المكبسي والمراوح بمرجع أبريل 2019 (CPI_2019)، مع إضافة ~$50,000 للنسخ المزودة بشاحن توربيني (Turbocharged). تتراوح المراوح ثابتة السرعة ثنائية الشفرات بين $9,500–$12,500 (Eq. 2-28) وثلاثية الشفرات بين $11,500–$19,000 (Eq. 2-29).',
         live: (ctx) => {
           const s = computeLiveCost(ctx);
           const tpCost = 377.4 * s.pBhpMax * s.cpi2012;
+          const eqThrustLbf = Math.max(s.pBhpMax * 2.5, 400);
+          const tfCost = 1035.9 * Math.pow(eqThrustLbf, 0.8356) * s.cpi2012;
           return {
             substitution: String.raw`P_{\text{BHP}} = ${fmt(s.pBhpMax, 1)}\ \text{hp}\ (N_{\text{cyl}}=${s.nCyl}),\quad C_{\text{PP}} = \$${fmtInt(s.cEngine)},\quad C_{\text{FXP}}(${fmt(s.dpIn, 1)}'') = \$${fmtInt(s.cProp)}`,
             rows: [
               { label: 'القدرة القصوى بالحصان (Max Rated Power)', sym: 'P_{BHP}', value: `${fmt(s.pBhpMax, 1)} hp`, accent: 'thrust' },
               { label: 'سعر المحرك المكبسي/النشط (VSC 3 Engine Cost)', sym: 'C_{PP}', value: `$${fmtInt(s.cEngine)}`, accent: 'warn' },
               { label: 'مقارنة بسعر التوربوبروب المكافئ (Turboprop Eq. 2-22)', sym: 'C_{TP}', value: `$${fmtInt(tpCost)}`, accent: 'accent' },
+              { label: 'تقدير محرك مروحي توربيني مكافئ الدفع (Turbofan Eq. 2-24)', sym: 'C_{TF}', value: `$${fmtInt(tfCost)}`, accent: 'weight' },
               { label: 'قطر المروحة المقدّر (Propeller Diameter)', sym: 'D_p', value: `${fmt(s.dpIn, 1)} in`, accent: 'lift' },
               { label: 'سعر المروحة ثابتة الخطوة (VSC 4 Prop Cost)', sym: 'C_{FXP}', value: `$${fmtInt(s.cProp)}`, accent: 'drag' },
             ],
           };
         },
       },
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-unit-price',
+      title: 'الشكل 2-6: الحد الأدنى لسعر البيع مقابل عدد الوحدات المنتجة (Minimum Selling Price vs. Units Produced — Example 2-3b)',
+      caption: 'اسحب منزلق الإنتاج N وقارن منحنى المركبات بالألومنيوم ومعامل QDF لتلاحظ الانخفاض السريع ثم الاستقرار التقاربي.',
+    },
+    {
+      type: 'chart',
+      chart: 'ch02-breakeven',
+      title: 'الشكل 2-7: تحليل نقطة التعادل للمثال 2-4 والتسعير المتدرج في التمرين 4 (Break-Even Analysis)',
+      caption: 'بدّل بين أسعار المثال 2-4 ($233,117 و$300k و$350k ← 1000 / 353 / 238 وحدة) أو اختبر التسعير المتدرج P1→P2 في التمرين 4 (485 وحدة).',
     },
 
     /* ---- Lab 3: Propulsion, Fuel Burn & Operational DOC Lab ---- */
@@ -847,12 +902,6 @@ C_{\text{PP,turboprop}} &= 377.4\,N_{\text{ENG}}\,P_{\text{SHP}}\,CPI_{2012}, \q
         { label: 'المدى الأقصى في الحلّال (Solver Range)', symbol: 'R', unit: 'km', digits: 0, accent: 'lift', value: (c) => c.output.range_km },
       ],
     },
-    {
-      type: 'chart',
-      chart: 'power',
-      title: 'منحنى القدرة المتاحة والقدرة المطلوبة (Power Available vs. Required Curve)',
-      caption: 'الفرق بين القدرة المطلوبة والقدرة المتاحة يحدد معدل الصعود (ROC)، والقدرة المطلوبة عند سرعة الرحلة هي التي تحدد تدفق الوقود (FF_C) في معادلة تكلفة التشغيل.',
-    },
 
     /* ---- Dialogue ---- */
     {
@@ -860,26 +909,26 @@ C_{\text{PP,turboprop}} &= 377.4\,N_{\text{ENG}}\,P_{\text{SHP}}\,CPI_{2012}, \q
       scene: 'اجتماع مراجعة التصميم والاقتصاد الهندسي — قاعة التمويل (Design Review)',
       lines: [
         {
-          who: 'م/ هاني رمزي',
-          role: 'مهندس مبتدئ (Junior Engineer)',
+          who: CAST.junior.name,
+          role: CAST.junior.role,
           text: 'إذا بنينا الهيكل بالكامل من ألياف الكربون (Composites) وزدنا السرعة القصوى (V_H) بمقدار 30 عقدة، سنحصل على أجمل طائرة في المعرض! لماذا يعترض فريق التمويل؟',
           tone: 'junior',
         },
         {
-          who: 'م/ نيللي كريم',
-          role: 'مهندسة الديناميكا الهوائية (Aerodynamics Engineer)',
+          who: CAST.aero.name,
+          role: CAST.aero.role,
           text: 'انظر إلى الأسس في معادلات إيستليك (Eastlake Model): السرعة القصوى مرفوعة للأس 1.526 في ساعات الهندسة و1.89 في الدعم التطويري، والمواد المركبة تضاعف معامل الهندسة والعدد إلى (2.0). هذا يعني قفزة تقارب 90% في تكلفة الاعتماد!',
           tone: 'aero',
         },
         {
-          who: 'م/ حسن حسني',
-          role: 'رئيس المهندسين (Chief Engineer)',
+          who: CAST.chief.name,
+          role: CAST.chief.role,
           text: 'والسوق يضع سقفاً للسعر! إذا أضفنا 15% تأمين مسؤولية المنتج (Product Liability) ولم بعن المصنع سوى 100 أو 200 طائرة بدلاً من 1,000، فقد يتجاوز الحد الأدنى لسعر البيع (Minimum Selling Price) قدرة الزبائن قبل أن نصل لنقطة التعادل (Break-Even).',
           tone: 'chief',
         },
         {
-          who: 'طلعت زكريا',
-          role: 'فني الصيانة والعمليات (Lead Mechanic)',
+          who: CAST.cafe.name,
+          role: CAST.cafe.role,
           text: 'ولا تنسوا المالك بعد الشراء! طائرة توفر 3 جالونات وقود في الساعة أو صيانتها سهلة (Easy Engine Access & Fixed Gear) تمنح المالك تكلفة ساعة طيران (C_HR) أقل بوضوح على مدى 10 سنوات.',
           tone: 'cafe',
         },
@@ -890,12 +939,12 @@ C_{\text{PP,turboprop}} &= 377.4\,N_{\text{ENG}}\,P_{\text{SHP}}\,CPI_{2012}, \q
     {
       type: 'heading',
       text: '2.2.2 تكلفة تطوير طائرة رجال أعمال ودقة نموذج إيستليك (Business Aircraft & Model Accuracy)',
-      sub: 'نموذج إيستليك المكيَّف لطائرات رجال الأعمال (14 CFR Part 23 مقابل Part 25)، وتحليل دقة التنبؤ على 27 طائرة حقيقية (Table 2-5).',
+      sub: 'نموذج إيستليك المكيَّف لطائرات رجال الأعمال (14 CFR Part 23 مقابل Part 25)، وتحليل دقة التنبؤ على 30 طائرة حقيقية (Table 2-5).',
     },
     {
       type: 'prose',
       html: `<p>في القسم <b>2.2.2</b>، يكيّف إيستليك المعادلات الإحصائية لطائرات رجال الأعمال (Business / Executive Aircraft)، فتقترب الصياغة كثيراً من نموذج <b>DAPCA-IV</b> الأصلي، مع إدخال معامل الشهادة <code>F_CERT</code> للتمييز بين متطلبات <code>14 CFR Part 23</code> و<code>14 CFR Part 25</code> الأكثر صرامة وكلفة (بمعاملات 1.05 إلى 1.50 في اختبارات الطيران وضبط الجودة).</p>
-<p>وفي القسم <b>2.2.3 (كلمة حول دقة نموذج إيستليك — A Word About the Accuracy of the Eastlake Model)</b>، يختبر المؤلف النموذج بمقارنة <b>الحد الأدنى لسعر البيع المتنبأ به (① Minimum Selling Price)</b> مع <b>سعر التجزئة الفعلي عام 2018 (② 2018 Retail Price)</b> لـ 27 طائرة طيران عام (الجدول 2-5) باستخدام إنتاج السنوات الخمس 2014–2018 وتأمين مسؤولية 15%. القاعدة الذهبية: كلما قل عدد الوحدات المنتجة، زاد انحراف النموذج صعوداً فوق سعر السوق الفعلي، لأن التكلفة الثابتة (C_fix) تُقسم على عدد ضئيل من الطائرات (كما في الشكل 2-6 و2-7).</p>`,
+<p>وفي القسم <b>2.2.3 (كلمة حول دقة نموذج إيستليك — A Word About the Accuracy of the Eastlake Model)</b>، يختبر المؤلف النموذج بمقارنة <b>الحد الأدنى لسعر البيع المتنبأ به (① Minimum Selling Price)</b> مع <b>سعر التجزئة الفعلي عام 2018 (② 2018 Retail Price [10])</b> لـ 30 طائرة طيران عام (الجدول 2-5: 24 أحادية المحرك + 6 ثنائية المحرك) باستخدام إنتاج السنوات الخمس 2014–2018 [5] وتأمين مسؤولية 15%. القاعدة الذهبية: تتراوح النسبة عادة بين <b>0.8 و1.2</b>، ولكن كلما قل عدد الوحدات المنتجة زاد انحراف النموذج صعوداً فوق سعر السوق الفعلي، لأن التكلفة الثابتة (C_fix) تُقسم على عدد ضئيل من الطائرات (كما في الشكل 2-6 و2-7).</p>`,
     },
     {
       type: 'equation',
@@ -932,18 +981,46 @@ C_{\text{DEV,biz}} &= 95.24\,W_{\text{airframe}}^{0.63}\,V_H^{1.3}\,CPI_{2012}\,
       },
     },
     {
+      type: 'chart',
+      chart: 'ch02-accuracy',
+      title: 'القسم 2.2.3 (الجدول 2-5): التحقق التفاعلي من دقة نموذج إيستليك على 30 طائرة حقيقية (Predicted / Retail Ratio)',
+      caption: 'انقر على أي نقطة لتفقد السعر المتنبأ به مقارنة بسعر التجزئة الفعلي 2018، ولاحظ تركز الانحرافات الحادة عند أحجام الإنتاج المنخفضة جداً (< 50 طائرة).',
+    },
+    {
       type: 'table',
-      caption: 'جدول 2-5 (نماذج مختارة): مقارنة الحد الأدنى لسعر البيع المتنبأ به وفق إيستليك مع سعر السوق الفعلي (2014–2018)',
+      caption: 'الجدول 2-5 الكامل: مقارنة الحد الأدنى لسعر البيع المتنبأ به وفق إيستليك مع سعر السوق الفعلي لعام 2018 (30 طائرة: 24 أحادية + 6 ثنائية المحرك)',
       headers: ['الطائرة والطراز (Aircraft Model)', 'الإنتاج في 5 سنوات (Units)', '① الحد الأدنى المتنبأ به (Predicted)', '② سعر التجزئة 2018 (Retail)', 'النسبة ①/② (Ratio)'],
       rows: [
-        ['سيسنا C-172 (Cessna C-172 — طائرة المختبر)', '633', '$320,819', '$425,000', '0.755 (تقدير متحفظ ممتاز)'],
-        ['سيسنا T206H (Cessna T206H)', '202', '$603,393', '$665,000', '0.907 (دقيق جداً)'],
-        ['سيروس SR22 (Cirrus SR22)', '648', '$528,012', '$609,900', '0.866 (دقيق جداً)'],
-        ['دايموند DA40 NG (Diamond DA40 NG)', '364', '$481,681', '$429,890', '1.120 (ضمن ±15%)'],
-        ['سيسنا TTx (Cessna TTx)', '121', '$1,018,588', '$715,000', '1.425 (إنتاج محدود)'],
-        ['بايبر ماتريكس (Piper Matrix / Pa-46)', '13', '$4,194,726', '$916,680', '4.576 (فشل عند N=13؛ انظر القاعدة!)'],
-        ['بيتشكرافت بارون G58 (Twin Piston)', '120', '$1,671,978', '$1,400,000', '1.194 (ثنائية المحرك)'],
-        ['تيكنام P2006T (Twin Piston)', '154', '$698,467', '$443,900', '1.573'],
+        ['سيسنا C-172 (Cessna C-172 — أحادية)', '633', '$320,819', '$425,000', '0.755'],
+        ['سيسنا C-182 (Cessna C-182)', '160', '$538,610', '$480,000', '1.122'],
+        ['سيسنا T206H (Cessna T206H)', '202', '$603,393', '$665,000', '0.907'],
+        ['سيسنا TTx (Cessna TTx)', '121', '$1,018,588', '$715,000', '1.425'],
+        ['أفيات هسكي A1C-180 (Aviat Husky A1C-180)', '181', '$313,069', '$257,278', '1.217'],
+        ['أفيات هسكي A1C-200 (Aviat Husky A1C-200)', '181', '$332,075', '$314,064', '1.057'],
+        ['بيتشكرافت بونانزا G36 (Beechcraft Bonanza G36)', '108', '$903,681', '$815,000', '1.109'],
+        ['سيروس SR20 (Cirrus SR20)', '208', '$669,860', '$439,000', '1.526'],
+        ['سيروس SR22 (Cirrus SR22)', '648', '$528,012', '$609,900', '0.866'],
+        ['سيروس SR22T (Cirrus SR22T)', '805', '$551,810', '$709,900', '0.777'],
+        ['دايموند DA20-C1 (Diamond DA20-C1)', '69', '$657,541', '$234,800', '2.800'],
+        ['دايموند DA40 XLT (Diamond DA40 XLT)', '364', '$433,516', '$389,800', '1.112'],
+        ['دايموند DA40 Tundra (Diamond DA40 Tundra)', '364', '$468,554', '$455,000', '1.030'],
+        ['دايموند DA40 NG (Diamond DA40 NG)', '364', '$481,681', '$429,890', '1.120'],
+        ['ماهيندرا إيرفان 8 (Mahindra Airvan 8)', '56', '$968,573', '$798,256', '1.213'],
+        ['ماهيندرا إيرفان 8 توربو (Mahindra Airvan 8 Turbo)', '56', '$998,224', '$827,133', '1.207'],
+        ['بايبر واريور (Piper Warrior)', '50', '$641,177', '$340,000', '1.886'],
+        ['بايبر آرتشر LX (Piper Archer LX)', '291', '$338,101', '$372,400', '0.908'],
+        ['بايبر آرتشر DX (Piper Archer DX)', '291', '$340,952', '$412,000', '0.828'],
+        ['بايبر أرو (Piper Arrow)', '36', '$1,009,712', '$467,000', '2.162'],
+        ['بايبر ماتريكس (Piper Matrix — N=13!)', '13', '$4,194,726', '$916,680', '4.576'],
+        ['بايبر M350 (Piper M350)', '126', '$1,114,711', '$1,178,000', '0.946'],
+        ['تيكنام P2010 (Tecnam P2010)', '80', '$572,458', '$344,160', '1.663'],
+        ['تيكنام P2010 IO-390 (Tecnam P2010 IO-390)', '100', '$566,270', '$399,360', '1.418'],
+        ['بيتشكرافت بارون G58 (Twin-Engine Piston)', '120', '$1,671,978', '$1,400,000', '1.194'],
+        ['دايموند DA42-VI (Twin-Engine Piston)', '214', '$969,797', '$739,800', '1.311'],
+        ['دايموند DA62 (Twin-Engine Piston)', '101', '$1,459,803', '$1,100,000', '1.327'],
+        ['بايبر PA-44-180 سيمينول (Twin-Engine Piston)', '103', '$1,093,653', '$699,990', '1.562'],
+        ['بايبر PA-34-220T سينيكا (Twin-Engine Piston)', '24', '$3,156,045', '$999,900', '3.156'],
+        ['تيكنام P2006T (Twin-Engine Piston)', '154', '$698,467', '$443,900', '1.573'],
       ],
     },
 
@@ -957,7 +1034,7 @@ C_{\text{DEV,biz}} &= 95.24\,W_{\text{airframe}}^{0.63}\,V_H^{1.3}\,CPI_{2012}\,
     },
     {
       type: 'prose',
-      html: `<p>لا تقتصر مهمة المصمم وقسم المبيعات على تسعير الطائرة عند الشراء، بل تشمل إقناع العميل بأن <b>تكلفة الملكية والتشغيل لكل ساعة طيران (Cost-of-Ownership per Flight Hour)</b> منافسة لمثيلاتها. تتراوح ساعات الطيران السنوية <code>Q_FLGT</code> في الطيران العام بين نحو <b>100 ساعة/سنة</b> للطائرة قليلة الاستخدام، و<b>300 ساعة/سنة</b> كمتوسط واقعي للطيران الشخصي (≈ 5.75 ساعة أسبوعياً)، وتصل إلى <b>1,000 ساعة/سنة فأكثر</b> لطائرات التدريب (مثلاً 4 ساعات × 5 أيام × 52 أسبوعاً = 1,040 ساعة من أصل 8,760 ساعة في السنة).</p>
+      html: `<p>لا تقتصر مهمة المصمم وقسم المبيعات على تسعير الطائرة عند الشراء، بل تشمل إقناع العميل بأن <b>تكلفة الملكية والتشغيل لكل ساعة طيران (Cost-of-Ownership per Flight Hour)</b> منافسة لمثيلاتها. تتراوح ساعات الطيران السنوية <code>Q_FLGT</code> في الطيران العام بين نحو <b>100 ساعة/سنة</b> للطائرة قليلة الاستخدام، و<b>300 ساعة/سنة</b> كمتوسط واقعي للطيران الشخصي (≈ 5.75 ساعة أسبوعياً؛ نطاق شخصي 100–500 ساعة)، وتصل إلى <b>1,000 ساعة/سنة فأكثر</b> لطائرات التدريب (مثلاً 4 ساعات × 5 أيام × 52 أسبوعاً = 1,040 ساعة من أصل 8,760 ساعة في السنة).</p>
 <p>في القسم <b>2.3.1 (الطيران العام الخاص — Privately Owned GA)</b>، يفترض النموذج الأساسي طائرة بمروحة ثابتة الخطوة وعجلات ثابتة معتمدة وفق 14 CFR Part 23 لا يدفع مالكها أجر طيار (المالك هو الطيار)، وتتطلب <b>0.3 ساعة عمل صيانة لكل ساعة طيران</b> (<code>F_MF</code>) قابلة للتعديل بثمانية معاملات <code>F_1 ... F_8</code> (تخصم −0.15 إذا قام المالك بالصيانة المسموحة قانوناً، وتخصم −0.10 لشهادة LSA، وتضيف +0.02 لصعوبة الوصول للمحرك أو العجلات القابلة للسحب أو راديو VFR أو القلابات المعقدة، و+0.04 لأجهزة IFR، و+0.01 لخزانات الوقود المدمجة Integral / Wet Wings).</p>`,
     },
     {
@@ -1053,14 +1130,20 @@ C_{\text{YEAR}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\text{
         },
       },
     },
+    {
+      type: 'chart',
+      chart: 'ch02-doc-breakdown',
+      title: 'القسم 2.3: تحليل مكونات التكلفة التشغيلية المباشرة السنوية والساعية (GA vs. Business Jet DOC Breakdown)',
+      caption: 'بدّل بين الطائرة الخاصة (مثال 2-5: $83,649/yr = $279/hr) ونفاثة الأعمال الصغيرة (جدول 2-6)، وحرّك ساعات الطيران وسعر الوقود.',
+    },
 
     /* ---- 2.3.2 Business Aircraft DOC & 2.3.3 Summary ---- */
     {
       type: 'prose',
       html: `<h3>2.3.2 التكلفة التشغيلية المباشرة لطائرة رجال الأعمال (Direct Operational Cost of a Business Aircraft)</h3>
-<p>تفترض هذه الصياغة تشغيل الطائرة بطاقم محترف وصيانة عالية الجودة (100 إلى 600 ساعة/سنة). هنا ترتفع نسبة الصيانة الأساسية إلى <code>F_MF = 2.00 + F_1 + ... + F_6</code> (حيث يضيف تعقيد Part 25 وحده +0.50، والوصول الصعب أو العجلات القابلة للسحب أو الإلكترونيات المعقدة أو القلابات المعقدة +0.20 لكل منها، والخزانات المدمجة +0.10)، وتستخدم كثافة وقود النفاثات <b>6.7 lb/gal</b> (Eq. 2-51)، وتتراوح رسوم الفحص السنوي بين <b>$1,000 و$15,000</b> (Eq. 2-52)، ويرتفع صندوق عمرة المحركات التوربينية (TBO من 4,000 إلى 6,000 ساعة بتكلفة $30k–$40k) إلى <code>7.5 · N_ENG · Q_FLGT</code> (Eq. 2-53)، كما تضاف <b>تكلفة الطاقم (Crew Cost)</b> بنظام الساعات <code>C_CREW = N_CREW · R_CREW · Q_FLGT</code> ($50–$150/ساعة لكل فرد) أو برواتب سنوية ثابتة (كما في جدول 2-6 المعتمد على بيانات Conklin &amp; de Decker).</p>
+<p>تفترض هذه الصياغة تشغيل الطائرة بطاقم محترف وصيانة عالية الجودة (100 إلى 600 ساعة/سنة). هنا ترتفع نسبة الصيانة الأساسية إلى <code>F_MF = 2.00 + F_1 + ... + F_6</code> (حيث يضيف تعقيد Part 25 وحده +0.50، والوصول الصعب أو العجلات القابلة للسحب أو الإلكترونيات المعقدة أو القلابات المعقدة +0.20 لكل منها، والخزانات المدمجة +0.10)، وتستخدم كثافة وقود النفاثات <b>6.7 lb/gal</b> (Eq. 2-51)، وتتراوح رسوم الفحص السنوي بين <b>$1,000 و$15,000</b> (Eq. 2-52)، ويرتفع صندوق عمرة المحركات التوربينية (TBO من 4,000 إلى 6,000 ساعة بتكلفة $30k–$40k) إلى <code>7.5 · N_ENG · Q_FLGT</code> (Eq. 2-53)، كما تضاف <b>تكلفة الطاقم (Crew Cost)</b> بنظام الساعات <code>C_CREW = N_CREW · R_CREW · Q_FLGT</code> ($50–$150/ساعة لكل فرد) أو برواتب سنوية ثابتة (كما في جدول 2-6 المعتمد على بيانات Conklin &amp; de Decker [9]).</p>
 <h3>2.3.3 خلاصة حول التكلفة التشغيلية للطائرات (A Word About Aircraft Operational Cost)</h3>
-<p>لمقارنة أي طائرة جديدة بمنافساتها، يجب على المصمم تقديم ثلاثة أرقام رئيسية للعميل: <b>(أ) إجمالي التكلفة الثابتة السنوية (Total Annual Fixed Cost)</b>، و<b>(ب) إجمالي التكلفة المتغيرة لكل ساعة طيران (Total Variable Cost per Flight Hour)</b>، و<b>(ج) التكلفة لكل ميل بحري أو كيلومتر مقطوع (Cost per Nautical Mile / km)</b>.</p>`,
+<p>لمقارنة أي طائرة جديدة بمنافساتها، يجب على المصمم تقديم ثلاثة أرقام رئيسية للعميل: <b>(أ) إجمالي التكلفة الثابتة السنوية (Total Annual Fixed Cost)</b>، و<b>(ب) إجمالي التكلفة المتغيرة لكل ساعة طيران (Total Variable Cost per Flight Hour)</b>، و<b>(ج) التكلفة لكل ميل بحري أو كيلومتر مقطوع (Cost per Nautical Mile / km)</b> (كما في الجدول 2-7 المحدَّث بالـ CPI).</p>`,
     },
     {
       type: 'equation',
@@ -1081,7 +1164,7 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
         note: 'يعرض التقييم الحي أدناه كيف تقفز فاتورة الصيانة والطاقم والعمرة إذا طُبقت قواعد التشغيل الاحترافي (طياران، $100/h لكل طيار، حظيرة $1,500/شهر، وشهادة Part 25) على طائرة بحجم المختبر.',
         live: (ctx) => {
           const s = computeLiveCost(ctx);
-          const fMfBiz = 2.0 + (ctx.config.retractable_gear ? 0.2 : 0) + 0.2 + 0.1 + 0.5; // 2.8..3.0
+          const fMfBiz = 2.0 + (ctx.config.retractable_gear ? 0.2 : 0) + 0.2 + 0.1 + 0.5;
           const cApBiz = fMfBiz * 65 * s.qFlgt;
           const cStorBiz = 12 * 1500;
           const cFuelJet = ((s.pCruiseHp * s.sfcLbHpHr) / 6.7) * s.qFlgt * 6.32;
@@ -1102,20 +1185,20 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
         },
       },
     },
-
-    /* ---- Tables 2-6 & 2-7 ---- */
     {
       type: 'table',
-      caption: 'جدول 2-6 و2-7: تكاليف التشغيل المتغيرة والثابتة لنفاثات رجال الأعمال (Conklin & de Decker 2019 & Reference Aircraft Data)',
+      caption: 'الجدولان 2-6 و2-7: تكاليف التشغيل المتغيرة والثابتة لنفاثات رجال الأعمال (Conklin & de Decker 2019 & Reference Aircraft Data [11–13])',
       headers: ['فئة / طراز الطائرة (Aircraft / Jet Class)', 'التكلفة الثابتة السنوية (Annual Fixed)', 'التكلفة المتغيرة للساعة (Variable / hr)', 'التكلفة لكل ميل بحري (Cost / NM)'],
       rows: [
-        ['نفاثة صغيرة — جدول 2-6 (Small Jet, 2019)', '$350,185 (طاقم + حظيرة + تأمين + تدريب)', '$2,343 / hr ($1,200 وقود + $440 صيانة + $350 عمرة)', '—'],
-        ['نفاثة متوسطة — جدول 2-6 (Medium Jet, 2019)', '$713,333', '$3,001 / hr', '—'],
-        ['نفاثة كبيرة — جدول 2-6 (Large Jet, 2019)', '$856,393', '$3,650 / hr', '—'],
-        ['بيلاتوس PC-12 خاص / حصة ثُمن (Pilatus PC-12)', '$275,774 (خاص) / $174,354 (1/8)', '$2,757.74 / $1,743.54', '$12.74 / $8.07'],
-        ['سيسنا سايتيشن CJ3 (Cessna Citation CJ3)', '$336,951', '$1,607.52', '$4.02'],
-        ['هوكر 850XP / تشالنجر 300 (Hawker 850XP / Challenger 300)', '$430,570 / $703,552', '$2,695.24 / $2,894.25', '$6.61 / $6.91'],
-        ['جلف ستريم G450 / G550 (Gulfstream G450 / G550)', '$878,884 / $958,478', '$9,980.00 / $4,272.14', '— / $10.08'],
+        ['نفاثة صغيرة — جدول 2-6 (Small Jet, 2019)', '$350,185 (طاقم $202k + حظيرة $25.7k + تأمين + تدريب)', '$2,343 / hr ($1,200 وقود + $640 صيانة/قطع + $378 عمرة)', '—'],
+        ['نفاثة متوسطة — جدول 2-6 (Medium Jet, 2019)', '$713,333 (تشمل مضيفة طيران + $93k مزايا)', '$3,001 / hr ($1,400 وقود + $640 صيانة + $486 عمرة)', '—'],
+        ['نفاثة كبيرة — جدول 2-6 (Large Jet, 2019)', '$856,393', '$3,650 / hr ($1,800 وقود + $640 صيانة + $705 عمرة)', '—'],
+        ['بيلاتوس PC-12 حصة ثُمن / خاص (Pilatus PC-12, 2010)', '$174,354 (1/8) / $275,774 (خاص)', '$1,743.54 / $2,757.74', '$8.07 / $12.74'],
+        ['سيسنا سايتيشن X حصة ثُمن / خاص (Citation X, 2010)', '$537,540 (1/8) / $876,608 (خاص)', '$5,375.40 / $8,766.08', '$11.41 / $18.61'],
+        ['سيسنا سايتيشن CJ3 (Cessna Citation CJ3, 2012)', '$336,951', '$1,607.52', '$4.02'],
+        ['هوكر 850XP / تشالنجر 300 (2012)', '$430,570 / $703,552', '$2,695.24 / $2,894.25', '$6.61 / $6.91'],
+        ['فالكون 2000EX / جلف ستريم G550 (2012)', '$715,545 / $958,478', '$3,137.12 / $4,272.14', '$7.04 / $10.08'],
+        ['جلف ستريم G450 (Gulfstream G450, 2016)', '$878,884', '$9,980.00', '—'],
       ],
     },
 
@@ -1144,12 +1227,6 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
         { label: 'تكلفة دورة الحياة 10 سنوات (10-Year LCC)', symbol: 'LCC_{10}', unit: '$', digits: 0, accent: 'thrust', value: (c) => computeLiveCost(c).lcc10Yr },
       ],
     },
-    {
-      type: 'chart',
-      chart: 'atmosphere',
-      title: 'كثافة الغلاف الجوي والقدرة عبر الارتفاعات (Atmosphere Profile & Cruise Altitude)',
-      caption: 'مراقبة تغيّر الكثافة مع الارتفاع لفهم علاقة سرعة الطيران الحقيقية (V_H KTAS) بمتطلبات القدرة.',
-    },
 
     /* ---- Design Methodology Steps & Exercises ---- */
     {
@@ -1158,28 +1235,58 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
       items: [
         '<b>تقدير المدخلات الأساسية:</b> حدد وزن الهيكل العاري <code>W_airframe ≈ 0.65·W_empty</code>، وأقصى سرعة مستوية <code>V_H</code> (KTAS)، وحجم الإنتاج المتوقع خلال 5 سنوات <code>N</code>، وعدد النماذج الأولية <code>N_P</code>، ومعاملات التضخم <code>CPI_2012</code> و<code>CPI_2019</code>.',
         '<b>حساب ساعات العمل (CER 1–3):</b> طبّق المعادلات (2-8) إلى (2-10) لحساب <code>H_ENGR</code> و<code>H_TOOL</code> و<code>H_MFG</code> مع تعديل معاملات الشهادة (<code>F_CERT</code>)، والقلابات (<code>F_CF</code>)، والمواد المركبة (<code>F_COMP</code>)، والضغط (<code>F_PRESS</code>)، والتضييق (<code>F_TAPER2</code>).',
-        '<b>حساب التكاليف الثابتة (CER 4–7 & 11):</b> حوّل ساعات الهندسة والعدد إلى دولارات واضف الدعم التطويري <code>C_DEV</code> واختبارات الطيران <code>C_FT</code> لتحصل على إجمالي تكلفة الاعتماد <code>C_fix</code>.',
-        '<b>حساب التكاليف المتغيرة والمكونات الموردة (CER 8–10, VSC & QDF):</b> احسب تكلفة التصنيع وضبط الجودة والمواد الخام، ثم اجمع VSC (خصم العجلات الثابتة −$17,500، إلكترونيات الطيران، المحركات، والمراوح) واضربها في <code>QDF</code> (المعادلة 2-7).',
-        '<b>إضافة تأمين المسؤولية وحساب نقطة التعادل (Minimum Selling Price & N_BE):</b> أضف 12%–17% تأمين مسؤولية المنتج على سعر البيع لتحديد الحد الأدنى لسعر البيع، ثم احسب <code>N_BE = C_fix / (P_unit − C_var)</code>، واتبعه بتحليل تكلفة التشغيل السنوية <code>C_YEAR</code> والساعية <code>C_HR</code>.',
+        '<b>حساب التكاليف الثابتة (CER 4–7 &amp; 11):</b> حوّل ساعات الهندسة والعدد إلى دولارات وأضف الدعم التطويري <code>C_DEV</code> واختبارات الطيران <code>C_FT</code> لتحصل على إجمالي تكلفة الاعتماد <code>C_fix</code>.',
+        '<b>حساب التكاليف المتغيرة والمكونات الموردة (CER 8–10, VSC &amp; QDF):</b> احسب تكلفة التصنيع وضبط الجودة والمواد الخام، ثم اجمع VSC (خصم العجلات الثابتة −$17,500، إلكترونيات الطيران، المحركات، والمراوح) واضربها في <code>QDF</code> (المعادلة 2-7).',
+        '<b>إضافة تأمين المسؤولية وحساب نقطة التعادل (Minimum Selling Price &amp; N_BE):</b> أضف 12%–17% تأمين مسؤولية المنتج على سعر البيع لتحديد الحد الأدنى لسعر البيع، ثم احسب <code>N_BE = C_fix / (P_unit − C_var)</code>، واتبعه بتحليل تكلفة التشغيل السنوية <code>C_YEAR</code> والساعية <code>C_HR</code>.',
       ],
     },
     {
+      type: 'equation',
+      block: {
+        id: 'eq-variable-price-breakeven',
+        title: 'اشتقاق نقطة التعادل لهيكل التسعير المتدرج (Two-Tier Variable Price Break-Even — Exercise 4)',
+        tex: String.raw`FC + U\,N = N_1\,P_1 + (N - N_1)\,P_2 \implies N_{\text{BE}} = \frac{FC + N_1\,(P_2 - P_1)}{P_2 - U}`,
+        vars: [
+          { sym: 'FC, U', name: 'التكلفة الثابتة ($50M) والتكلفة المتغيرة للوحدة ($0.285M/unit)', unit: '$ / $/unit' },
+          { sym: 'P_1, N_1', name: 'السعر التمهيدي المنخفض ($0.350M) لعدد الوحدات الأولى (300 وحدة)', unit: '$ / units' },
+          { sym: 'P_2', name: 'السعر القياسي اللاحق بعد الوحدة N_1 ($0.450M)', unit: '$/unit' },
+          { sym: 'N_{\\text{BE}}', name: 'العدد الكلي للوحدات لبلوغ نقطة التعادل (485 وحدة مقابل 770 بسعر ثابت P_1)', unit: 'units' },
+        ],
+        note: 'يحل هذا التقييم الحي التمرين (4) مباشرة: التسعير الترويجي لأول 300 طائرة يخفض حاجز الدخول للسوق بينما يقلص نقطة التعادل من 770 إلى 485 طائرة بفضل رفع السعر إلى P_2 لاحقاً.',
+        live: () => {
+          const fc = 50;
+          const u = 0.285;
+          const p1 = 0.35;
+          const p2 = 0.45;
+          const n1 = 300;
+          const nTiered = (fc + n1 * (p2 - p1)) / (p2 - u);
+          const nFlat = fc / (p1 - u);
+          return {
+            substitution: String.raw`N_{\text{BE}} = \frac{50 + 300(0.450 - 0.350)}{0.450 - 0.285} = ${fmt(nTiered, 1)} \approx 485\ \text{units}`,
+            rows: [
+              { label: 'مساهمة أول 300 طائرة (Initial 300-unit Margin)', sym: 'N_1(P_1-U)', value: `$${fmt(n1 * (p1 - u), 2)}M`, accent: 'accent' },
+              { label: 'التعادل بالتسعير المتدرج (Tiered Break-Even)', sym: 'N_{BE,tiered}', value: `${Math.ceil(nTiered)} طائرة`, accent: 'thrust' },
+              { label: 'التعادل لو بقي السعر عند P_1 (Flat P_1 Break-Even)', sym: 'N_{BE,flat}', value: `${Math.ceil(nFlat)} طائرة`, accent: 'warn' },
+            ],
+          };
+        },
+      },
+    },
+    {
       type: 'callout',
-      tone: 'success',
-      title: 'تمارين نهاية الفصل والمراجع العلمية (End-of-Chapter Exercises & References [1–13])',
-      html: `<p>يتضمن نهاية الفصل أربعة تمارين تطبيقية متدرجة لاختبار إتقان النموذج:</p>
-<ul>
-  <li><b>التمرين (1) و(2) — دراسة جدوى طائرة LSA هجينة:</b> طائرة خفيفة بوزن هيكل <code>530 lbf</code> (50% مركبة و50% ألومنيوم)، وسرعة <code>120 KTAS</code>، وإنتاج <code>250 وحدة</code> خلال 5 سنوات، ومروحة 69 بوصة، بنموذجين أوليين <code>N_P = 2</code>، وأجور $95/$65/$55/ساعة و<code>CPI_2012 = 1</code> وخصم <code>F_EXP = 95%</code>، مع عمولة مبيعات $7,000 لكل طائرة عند ثلاثة هوامش ربح (+$15k، +$30k، +$45k).</li>
-  <li><b>التمرين (3) — تكلفة التشغيل للطائرة نفسها:</b> تشغيل <code>150 h/yr</code> بمحرك <code>100 BHP</code> يستهلك <code>6 gal/h</code> بسعر <code>$5/gal</code>، وإيجار $50/شهر، و<code>TBO = 1500 h</code> بتكلفة $4,500، وتمويل 80% بقرض 9% لمدة 15 سنة.</li>
-  <li><b>التمرين (4) — اشتقاق نقطة التعادل لسعر بيع متدرج (Variable Price Structure):</b> إذا بيع أول <code>N_1 = 300</code> وحدة بسعر تمهيدي منخفض <code>P_1 = $0.350M</code> ثم رُفع السعر إلى <code>P_2 = $0.450M</code> مع <code>FC = $50M</code> و<code>U = $0.285M</code>، اشتق معادلة نقطة التعادل الكلية: <code>N = [FC + N_1(P_2 - P_1)] / (P_2 - U) = [50 + 300(0.10)] / (0.450 - 0.285) = 485 وحدة</code> (مقارنة بـ <code>770 وحدة</code> لو بقي السعر عند P_1!).</li>
-</ul>
-<p><b>أهم المراجع [1–13]:</b> تقرير مؤسسة راند Hess &amp; Romanoff (R-3255-AF, 1987) [1]؛ ورقة Eastlake &amp; Blackwell لتصميم طائرات الطيران العام (ASEE, 2000) [3]؛ الكتاب الإحصائي وتقرير GAMA (2016–2019) [4–6]؛ تقرير مكتب المحاسبة الحكومي الأمريكي GAO حول سلامة الطيران العام والمسؤولية (2001) [7]؛ ورقة Jacobson &amp; Tsubaki حول اقتصاديات التصميم والتدفق النقدي (AIAA, 1986) [8]؛ ودليل المشتري وتقارير Conklin &amp; de Decker وSherpa Report [9–13].</p>`,
+      tone: 'info',
+      title: 'تمارين نهاية الفصل التطبيقية (End-of-Chapter Exercises 1–4 — p. 55)',
+      html: `<ul>
+  <li><b>التمرين (1) و(2) — دراسة جدوى طائرة LSA هجينة:</b> طائرة خفيفة بوزن هيكل <code>530 lbf</code> (50% مركبة و50% ألومنيوم، أي <code>f_comp = 0.5</code>)، وسرعة <code>120 KTAS</code>، وإنتاج <code>250 وحدة</code> خلال 5 سنوات، ومروحة 69 بوصة، بنموذجين أوليين <code>N_P = 2</code>، وأجور $95/$65/$55/ساعة و<code>CPI_2012 = 1</code> وخصم <code>F_EXP = 95%</code>، مع عمولة مبيعات $7,000 لكل طائرة عند ثلاثة هوامش ربح (+$15k، +$30k، +$45k فوق التكلفة الكلية للوحدة).</li>
+  <li><b>التمرين (3) — تكلفة التشغيل للطائرة نفسها:</b> تشغيل <code>150 h/yr</code> بمحرك <code>100 BHP</code> يستهلك <code>6 gal/h</code> بسعر <code>$5/gal</code>، وإيجار $50/شهر، و<code>TBO = 1500 h</code> بتكلفة $4,500، وتمويل 80% (دفعة أولى 20%) بقرض 9% لمدة 15 سنة على سعر البيع النهائي (Fly-Away Price).</li>
+  <li><b>التمرين (4) — نقطة التعادل لتسعير متدرج (Variable Retail Price):</b> اشتقاق معادلة نقطة التعادل عندما يرتفع سعر البيع من <code>P_1 = $0.350M</code> إلى <code>P_2 = $0.450M</code> بعد تسليم <code>N_1 = 300</code> طائرة (النتيجة: 485 وحدة مقابل 770 وحدة).</li>
+</ul>`,
     },
 
-    /* ---- Quizzes (4 quizzes covering all sections) ---- */
+    /* ---- Quizzes (5 quizzes covering all sections) ---- */
     {
       type: 'quiz',
-      question: 'وفقاً لنموذج إيستليك (Eastlake Model) والنتائج المقارنة في الجدولين 2-1 و2-4، ما الأثر الحقيقي لاستخدام الهيكل المركب الكامل (f_comp = 1) مقارنة بهيكل الألومنيوم (f_comp = 0) عند نفس الوزن والسرعة؟',
+      question: '1) وفقاً لنموذج إيستليك (Eastlake Model) والنتائج المقارنة في الجدولين 2-1 و2-4، ما الأثر الحقيقي لاستخدام الهيكل المركب الكامل (f_comp = 1) مقارنة بهيكل الألومنيوم (f_comp = 0) عند نفس الوزن والسرعة؟',
       options: [
         'ينخفض سعر البيع الأدنى بنسبة 30% لأن المواد المركبة لا تحتاج إلى قوالب.',
         'تتضاعف ساعات الهندسة والعدد والقوالب (2.00×)، وترتفع تكلفة التصنيع بنحو 25%–30%، فيزيد الحد الأدنى لسعر البيع بنحو 14%.',
@@ -1191,7 +1298,7 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
     },
     {
       type: 'quiz',
-      question: 'لماذا أعطى نموذج إيستليك في الجدول 2-5 نسبة خطأ كبيرة جداً (4.576) لطائرة Piper Matrix مقارنة بـ 0.755 لطائرة Cessna C-172؟',
+      question: '2) لماذا أعطى نموذج إيستليك في الجدول 2-5 نسبة خطأ كبيرة جداً (4.576) لطائرة Piper Matrix مقارنة بـ 0.755 لطائرة Cessna C-172؟',
       options: [
         'لأن طائرة Piper Matrix طائرة أسرع من الصوت.',
         'لأن عدد الوحدات المنتجة من Piper Matrix خلال 5 سنوات كان 13 طائرة فقط (مقابل 633 لـ C-172)، فتوزيع التكلفة الثابتة الضخمة على 13 وحدة يرفع التكلفة للوحدة بشكل حاد.',
@@ -1203,7 +1310,19 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
     },
     {
       type: 'quiz',
-      question: 'في التمرين (4)، إذا كانت التكلفة الثابتة FC = $50M، والتكلفة المتغيرة U = $0.285M، وسعر البيع التمهيدي لأول 300 طائرة هو P_1 = $0.350M ثم يرتفع إلى P_2 = $0.450M، ما عدد الوحدات الكلي لبلوغ نقطة التعادل؟',
+      question: '3) لماذا هبطت تسليمات طائرات الطيران العام الأمريكية من 17,811 طائرة عام 1978 إلى 928 طائرة فقط عام 1994 في الشكل 2-2؟',
+      options: [
+        'بسبب تطبيق قاعدة المسؤولية الصارمة (Strict Liability) عام 1963 وتضخم أقساط تأمين المسؤولية المضافة على أسعار الطائرات قبل صدور قانون GARA عام 1994.',
+        'بسبب حظر استخدام الألمنيوم في صناعة الطائرات الخفيفة عام 1978.',
+        'بسبب انتقال جميع شركات الطيران العام إلى إنتاج الطائرات الأسرع من الصوت.',
+        'لأن المالكين توقفوا عن استخدام الطائرات ذات المراوح.',
+      ],
+      answer: 0,
+      explain: 'تراكم دعاوى المسؤولية الصارمة رفع تكلفة تأمين المسؤولية المضمنة في سعر الطائرة، فأدى لانكماش الطلب حتى تدخل الكونغرس بإقرار قانون إنعاش الطيران العام (GARA) عام 1994.',
+    },
+    {
+      type: 'quiz',
+      question: '4) في التمرين (4)، إذا كانت التكلفة الثابتة FC = $50M، والتكلفة المتغيرة U = $0.285M، وسعر البيع التمهيدي لأول 300 طائرة هو P_1 = $0.350M ثم يرتفع إلى P_2 = $0.450M، ما عدد الوحدات الكلي لبلوغ نقطة التعادل؟',
       options: [
         '300 طائرة فقط.',
         '770 طائرة.',
@@ -1215,7 +1334,7 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
     },
     {
       type: 'quiz',
-      question: 'عند تقدير تكلفة التشغيل المباشرة (DOC) لطائرة طيران عام في القسم 2.3.1، أي بند يُعد عادةً أكبر مكون وحيد للتكلفة الثابتة السنوية عند تمويل شراء الطائرة بالكامل؟',
+      question: '5) عند تقدير تكلفة التشغيل المباشرة (DOC) لطائرة طيران عام في القسم 2.3.1، أي بند يُعد عادةً أكبر مكون وحيد للتكلفة الثابتة السنوية عند تمويل شراء الطائرة بالكامل؟',
       options: [
         'رسوم الفحص السنوي (C_INSP = $500).',
         'صندوق عمرة المحرك (C_OVER).',
@@ -1226,6 +1345,14 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
       explain: 'في المثال 2-5 بلغ قسط القرض السنوي $42,599 (أكثر من 50% من الإجمالي $83,649)، يليه الوقود بـ $24,000؛ مما يوضح أهمية سعر الشراء وشروط التمويل في تكلفة الساعة الفعلية.',
     },
 
+    /* ---- References Callout ---- */
+    {
+      type: 'callout',
+      tone: 'success',
+      title: 'المراجع المعتمدة في الفصل الثاني (Chapter 2 References [1–13])',
+      html: `<p>يستند محتوى هذا الفصل بالكامل إلى الفصل الثاني من مرجع <b>General Aviation Aircraft Design: Applied Methods and Procedures</b> (الطبعة الثانية، Elsevier 2022، الصفحات 33–56)، ويشمل جميع المراجع الثلاثة عشر [1–13]: تقرير مؤسسة راند <b>Hess &amp; Romanoff</b> حول علاقات CER للطائرات (R-3255-AF, 1987) [1–2]؛ ورقة <b>C.N. Eastlake &amp; H.W. Blackwell</b> حول برمجيات تقدير التكلفة لتصميم طائرات الطيران العام (ASEE, 2000) [3]؛ الكتب والتقارير الإحصائية السنوية لـ <b>GAMA</b> (2016 و2018) [4–6]؛ تقرير مكتب المحاسبة الحكومي الأمريكي <b>GAO</b> حول صناعة الطيران العام والمسؤولية (GAO-01-916, 2001) [7]؛ ورقة <b>Jacobson &amp; Tsubaki</b> حول اقتصاديات التصميم التجاري والتدفق النقدي (AIAA, 1986) [8]؛ مقالات وتقارير <b>Conklin &amp; de Decker</b> حول تكلفة دورة الحياة [9]؛ دليل المشتري لمجلة <b>Flying Magazine 2018</b> [10]؛ وتقارير تكاليف تشغيل نفاثات رجال الأعمال (Forbes / Corporate Jet Investor / Sherpa Report) [11–13].</p>`,
+    },
+
     /* ---- Summary ---- */
     {
       type: 'summary',
@@ -1233,7 +1360,7 @@ C_{\text{YEAR,biz}} &= C_{\text{AP}} + C_{\text{STOR}} + C_{\text{FUEL}} + C_{\t
         'تنبّئ علاقات تقدير التكلفة (CERs) في نموذج إيستليك (Eastlake Model) بتكاليف تطوير وتصنيع الطائرة انطلاقاً من وزن الهيكل العاري (W_airframe ≈ 0.65 W_empty) وأقصى سرعة مستوية (V_H) وحجم الإنتاج (N).',
         'تنقسم التكاليف إلى ثابتة للبحث والهندسة والاختبار والعدد (C_fix = C_ENGR + C_DEV + C_FT + C_TOOL) ومتغيرة تشمل التصنيع والجودة والمواد والمكونات الموردة (VSC) وتأمين المسؤولية (12%–17%).',
         'معامل الخصم الكمي (QDF) يخفض كلفة المكونات الموردة عند الإنتاج الكمي، بينما ترفع المواد المركبة (Composites) ساعات الهندسة والعدد للضعف وساعات التصنيع بـ 25%.',
-        'تعتمد نقطة التعادل (N_BE) بشدة على حجم الإنتاج N؛ وتنخفض دقة التنبؤ للنماذج المشتقة أو محدودة الإنتاج جداً.',
+        'تعتمد نقطة التعادل (N_BE) ودقة نموذج إيستليك بشدة على حجم الإنتاج N؛ وتنخفض دقة التنبؤ للنماذج المشتقة أو محدودة الإنتاج جداً كما يثبت الجدول 2-5.',
         'تقيس تكلفة التشغيل المباشرة (DOC) وتكلفة دورة الحياة (LCC) العبء المالي الحقيقي على المالك لكل ساعة طيران ولكل ميل بحري شاملاً الصيانة، والوقود، والتأمين، والحظيرة، والعمرة، وأقساط التمويل.',
       ],
     },

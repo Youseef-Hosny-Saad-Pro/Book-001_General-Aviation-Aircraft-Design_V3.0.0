@@ -100,7 +100,16 @@ export type ChartKind =
   | 'ch01-pert'
   | 'ch01-fishbone'
   | 'ch01-hoq'
-  | 'ch01-three-view';
+  | 'ch01-three-view'
+  | 'ch02-gama-world'
+  | 'ch02-gama-us'
+  | 'ch02-cashflow'
+  | 'ch02-eastlake-flow'
+  | 'ch02-qdf'
+  | 'ch02-unit-price'
+  | 'ch02-breakeven'
+  | 'ch02-accuracy'
+  | 'ch02-doc-breakdown';
 
 export type Block =
   | { type: 'prose'; html: string }
